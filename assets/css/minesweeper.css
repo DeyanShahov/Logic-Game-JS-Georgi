@@ -1,0 +1,207 @@
+/* ============================================================
+   Мини (Minesweeper) — mobile-first, тъмна тема по база.
+   Полето се слага по --mcols (9/16/30). На тясни екрани
+   дъската скролва хоризонтално в .ms-scroll — нужно само при
+   Трудна 30 колони; Лесна/Средна се побират без скрол.
+   ============================================================ */
+
+/* --- Разположение: една колона на телефон, две от 1024 px --- */
+.ms-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .ms-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+/* --- HUD чипове (мини + време) --- */
+.ms-hud {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* --- Скролер: хоризонтален само когато дъската е по-широка --- */
+.ms-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.25rem 0;
+}
+
+/* --- Дъската --- */
+.mboard {
+  --mgap: 3px;
+  /* Клетката цели 44 px (тап критерий), но на тясна екрана се свива до
+     минимум 30 px; при 30 колони (Трудна) това значи хоризонтален скрол —
+     приетото изключение от плана 8.2/2. */
+  --mcell: clamp(30px, calc((100vw - 3.2rem - (var(--mcols, 9) - 1) * var(--mgap)) / var(--mcols, 9)), 44px);
+  display: grid;
+  grid-template-columns: repeat(var(--mcols, 9), var(--mcell));
+  gap: var(--mgap);
+  width: max-content;
+  margin-inline: auto;
+}
+
+/* --- Полета --- */
+.mcell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font: inherit;
+  font-size: calc(var(--mcell) * 0.55);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.mcell:hover {
+  background: var(--color-surface-hover);
+}
+
+.mcell:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Отворено поле — вдлъбнат, без hover реакция. */
+.mcell--open {
+  background: var(--m-open-bg, #101625);
+  border-color: transparent;
+  cursor: default;
+}
+
+.mcell--open:hover {
+  background: var(--m-open-bg, #101625);
+}
+
+/* Маркирано поле (файг). */
+.mcell--flag {
+  font-size: calc(var(--mcell) * 0.5);
+}
+
+/* Мина при загуба; взривената е с червен фон. */
+.mcell--mine {
+  font-size: calc(var(--mcell) * 0.5);
+  cursor: default;
+}
+
+.mcell--boom {
+  background: rgb(220 38 38 / 0.85);
+  border-color: #dc2626;
+}
+
+/* Грешен флаг при загуба (маркирано safely поле). */
+.mcell--wrongflag {
+  color: #f87171;
+  border-color: #b91c1c;
+  font-size: calc(var(--mcell) * 0.5);
+}
+
+/* --- Цвета на числата 1–8: класическа палитра, валидирана
+       за контраст и в двете теми (вид 8.2 в плана). --- */
+.mcell--open.n1 { color: #6ea8fe; }
+.mcell--open.n2 { color: #6ee7a0; }
+.mcell--open.n3 { color: #ff8f8f; }
+.mcell--open.n4 { color: #c4b5fd; }
+.mcell--open.n5 { color: #fbbf24; }
+.mcell--open.n6 { color: #5eead4; }
+.mcell--open.n7 { color: #e6eaf2; }
+.mcell--open.n8 { color: #9ca3af; }
+
+[data-theme="light"] {
+  --m-open-bg: #dfe5ef;
+}
+
+[data-theme="light"] .mcell--open.n1 { color: #1d4ed8; }
+[data-theme="light"] .mcell--open.n2 { color: #15803d; }
+[data-theme="light"] .mcell--open.n3 { color: #b91c1c; }
+[data-theme="light"] .mcell--open.n4 { color: #6d28d9; }
+[data-theme="light"] .mcell--open.n5 { color: #b45309; }
+[data-theme="light"] .mcell--open.n6 { color: #0f766e; }
+[data-theme="light"] .mcell--open.n7 { color: #1c2333; }
+[data-theme="light"] .mcell--open.n8 { color: #4b5563; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mcell {
+    transition: none;
+  }
+}
+
+/* --- Оуърлей за край (победа/загуба — същият вид като другите игри) --- */
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.win-overlay[hidden] {
+  display: none;
+}
+
+.win-card {
+  max-width: min(92vw, 24rem);
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+  text-align: center;
+}
+
+.win-card .modal__actions {
+  justify-content: center;
+}
+
+/* --- Модал за избор на ниво --- */
+
+#level-modal {
+  max-width: min(92vw, 28rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+}
+
+#level-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Тесни екрани: по-стегнати отстъпи, за полетата да останат с
+   приемлива тап цел и без хоризонтален overflow при 9/16 колони. */
+@media (max-width: 480px) {
+  .ms-layout {
+    padding: 0.5rem;
+    gap: 0.75rem;
+  }
+
+  .ms-layout > .panel {
+    padding: 0.6rem;
+  }
+
+  .mboard {
+    --mcell: clamp(30px, calc((100vw - 2.4rem - (var(--mcols, 9) - 1) * var(--mgap)) / var(--mcols, 9)), 44px);
+  }
+}

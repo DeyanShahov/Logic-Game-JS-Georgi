@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Мини — core test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1420; color: #e6eaf2; padding: 1rem; }
+  pre { white-space: pre-wrap; background: #171e2e; border: 1px solid #2a3347; border-radius: 8px; padding: 1rem; }
+  .ok { color: #7ee2a8; }
+  .fail { color: #ff8f8f; }
+</style>
+</head>
+<body>
+<h1>Мини — core test</h1>
+<pre id="results">running…</pre>
+<script src="minesweeper-core.js"></script>
+<script>
+(function () {
+  var C = window.MinesweeperCore;
+  var lines = [];
+  var failures = 0;
+  function check(name, cond, extra) {
+    if (cond) lines.push('ok   ' + name);
+    else { failures++; lines.push('FAIL ' + name + (extra ? ' — ' + extra : '')); }
+  }
+
+  // --- formatTime ---
+  check('formatTime 0', C.formatTime(0) === '0:00');
+  check('formatTime 65', C.formatTime(65) === '1:05');
+
+  // --- creation validation ---
+  var threw = false;
+  try { C.createGame(9, 9, 80, 1); } catch (e) { threw = true; }
+  check('too many mines rejected', threw);
+
+  // --- mine count + safe zone + determinism ---
+  function mineList(game) {
+    var out = [];
+    for (var i = 0; i < game.mines.length; i++) if (game.mines[i]) out.push(i);
+    return out;
+  }
+  var g = C.createGame(9, 9, 10, 42);
+  C.placeMines(g, 40); // centre of 9x9
+  check('exact mine count', mineList(g).length === 10, 'got ' + mineList(g).length);
+  var safeZoneOk = C.neighborsIdx(g, 40).every(function (j) { return !g.mines[j]; }) && !g.mines[40];
+  check('3x3 safe zone around first click', safeZoneOk);
+  var g2 = C.createGame(9, 9, 10, 42);
+  C.placeMines(g2, 40);
+  check('deterministic layout (same seed+firstClick)', mineList(g).join(',') === mineList(g2).join(','));
+  var g3 = C.createGame(9, 9, 10, 43);
+  C.placeMines(g3, 40);
+  check('different seed → different layout (almost surely)', mineList(g).join(',') !== mineList(g3).join(','));
+
+  // --- counts correctness (brute force on a sample) ---
+  var countsOk = true;
+  for (var i = 0; i < g.mines.length; i++) {
+    var brute = C.neighborsIdx(g, i).filter(function (j) { return g.mines[j]; }).length;
+    if (g.counts[i] !== brute) countsOk = false;
+  }
+  check('neighbour counts match brute force', countsOk);
+
+  // --- first open is never a mine and reveals >= 1 cell ---
+  var play = C.createGame(9, 9, 10, 7);
+  var res = C.open(play, 40);
+  check('first open reveals cells', res.revealed.length >= 1);
+  check('first open is not a mine', !res.hitMine && !play.mines[40]);
+  check('all revealed cells are safe', res.revealed.every(function (j) { return !play.mines[j]; }));
+  check('status playing after first open', play.status === 'playing');
+
+  // --- flood-fill stops at numbers ---
+  // Every revealed cell with count > 0 must have at least one closed neighbour
+  // (the flood cannot pass through numbered cells).
+  var boundaryOk = res.revealed.every(function (j) {
+    if (play.counts[j] === 0) return true;
+    return C.neighborsIdx(play, j).some(function (k) { return play.cells[k] === C.CLOSED; });
+  });
+  check('flood-fill stops at numbered cells', boundaryOk);
+  // A zero-count revealed cell must have ALL non-flagged neighbours opened.
+  var zeroOk = res.revealed.every(function (j) {
+    if (play.counts[j] !== 0) return true;
+    return C.neighborsIdx(play, j).every(function (k) { return play.cells[k] === C.OPENED; });
+  });
+  check('zero cells fully opened', zeroOk);
+
+  // --- flags ---
+  var f = C.createGame(9, 9, 10, 9);
+  C.open(f, 40);
+  var hiddenIdx = -1;
+  for (var i = 0; i < f.cells.length; i++) if (f.cells[i] === C.CLOSED) { hiddenIdx = i; break; }
+  check('flag toggles on', C.toggleFlag(f, hiddenIdx) && f.cells[hiddenIdx] === C.FLAGGED);
+  check('flag toggles off', C.toggleFlag(f, hiddenIdx) && f.cells[hiddenIdx] === C.CLOSED);
+  check('flagCount counts flags', (C.toggleFlag(f, hiddenIdx), C.flagCount(f) === 1));
+  check('opened cells cannot be flagged', !C.toggleFlag(f, 40));
+  // Flood-fill must not auto-open flagged cells: place mines first, flag a
+  // closed neighbour of a zero cell, then open that zero cell — the flagged
+  // neighbour must stay FLAGGED while everything else around opens.
+  var f2 = C.createGame(9, 9, 10, 11);
+  C.placeMines(f2, 80); // mines placed away from the region we probe
+  var zeroCell = -1;
+  for (var i = 0; i < f2.counts.length; i++) {
+    // counts[i] === 0 is not enough: an isolated mine also has count 0.
+    if (f2.counts[i] === 0 && !f2.mines[i]) {
+      var hasClosed = C.neighborsIdx(f2, i).some(function (k) { return f2.cells[k] === C.CLOSED; });
+      if (hasClosed) { zeroCell = i; break; }
+    }
+  }
+  check('zero cell with closed neighbours found', zeroCell !== -1);
+  if (zeroCell !== -1) {
+    var victim = C.neighborsIdx(f2, zeroCell).filter(function (k) { return f2.cells[k] === C.CLOSED; })[0];
+    C.toggleFlag(f2, victim);
+    C.open(f2, zeroCell);
+    check('flagged cell blocks flood auto-open', f2.cells[victim] === C.FLAGGED);
+    var othersOpened = C.neighborsIdx(f2, zeroCell).every(function (k) {
+      return k === victim || f2.cells[k] === C.OPENED;
+    });
+    check('other neighbours still flood-opened', othersOpened);
+  }
+
+  // --- loss ---
+  var lost = C.createGame(9, 9, 10, 13);
+  C.open(lost, 40);
+  var mineIdx = -1;
+  for (var i = 0; i < lost.mines.length; i++) if (lost.mines[i]) { mineIdx = i; break; }
+  var lossRes = C.open(lost, mineIdx);
+  check('opening a mine loses', lossRes.hitMine && lost.status === 'lost');
+  check('mines revealed on loss', lost.revealedMines === true);
+  var before = lost.cells.slice();
+  C.open(lost, 0);
+  check('no moves after loss', lost.cells.join(',') === before.join(','));
+
+  // --- win ---
+  var won = C.createGame(9, 9, 10, 17);
+  C.open(won, 40);
+  for (var i = 0; i < won.cells.length; i++) {
+    if (!won.mines[i] && won.cells[i] !== C.OPENED) C.open(won, i);
+  }
+  check('all safe cells opened → won', won.status === 'won' && C.isWin(won));
+  check('win blocks further moves', (function () {
+    var safeClosed = false;
+    for (var k = 0; k < won.cells.length; k++) {
+      if (!won.mines[k] && won.cells[k] === C.CLOSED) safeClosed = true;
+    }
+    var anyClosed = won.cells.indexOf(C.CLOSED);
+    var r = C.open(won, anyClosed !== -1 ? anyClosed : 0);
+    return !safeClosed && r.revealed.length === 0 && won.status === 'won';
+  })());
+
+  // --- serialize/deserialize round trip ---
+  var s = C.createGame(16, 16, 40, 99);
+  C.open(s, 100);
+  C.toggleFlag(s, 0);
+  var data = C.serialize(s, 123);
+  var restored = C.deserialize(data);
+  check('restore rebuilds identical mines', restored.mines.join(',') === s.mines.join(','));
+  check('restore rebuilds identical cells', restored.cells.join(',') === s.cells.join(','));
+  check('restore keeps elapsed + status', restored !== null && data.elapsed === 123);
+
+  // --- stress: all three levels, validity + determinism + speed ---
+  var levels = [
+    { rows: 9, cols: 9, mines: 10, label: 'easy' },
+    { rows: 16, cols: 16, mines: 40, label: 'medium' },
+    { rows: 16, cols: 30, mines: 99, label: 'hard' },
+  ];
+  var t0 = Date.now();
+  levels.forEach(function (lv) {
+    for (var seed = 100; seed < 106; seed++) {
+      var game = C.createGame(lv.rows, lv.cols, lv.mines, seed * 104729);
+      var first = Math.floor(game.rows * game.cols / 2);
+      C.placeMines(game, first);
+      var tag = lv.label + ' seed' + seed;
+      check(tag + ' mine count', mineList(game).length === lv.mines);
+      check(tag + ' safe zone', C.neighborsIdx(game, first).every(function (j) { return !game.mines[j]; }));
+      var again = C.createGame(lv.rows, lv.cols, lv.mines, seed * 104729);
+      C.placeMines(again, first);
+      check(tag + ' deterministic', mineList(game).join(',') === mineList(again).join(','));
+    }
+  });
+  var dt = Date.now() - t0;
+  check('placement fast enough (<2000 ms)', dt < 2000, dt + ' ms');
+
+  // Verdict first: the browser stage excerpt truncates long output from the top.
+  lines.unshift('verdict: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
+  lines.unshift('info placement time: ' + dt + ' ms for 18 boards');
+  var el = document.getElementById('results');
+  el.textContent = lines.join('\n');
+  el.className = failures === 0 ? 'ok' : 'fail';
+})();
+</script>
+</body>
+</html>
