@@ -1,0 +1,102 @@
+﻿<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умножение с букви — Логически игри</title>
+    <link rel="stylesheet" href="../../assets/css/base.css">
+    <link rel="stylesheet" href="../../assets/css/game.css">
+</head>
+<body>
+  <!-- Лента с навигация и действията на играта -->
+  <header class="game-toolbar">
+    <div class="game-toolbar__row">
+      <a class="btn btn--ghost" href="../../index.html">&larr; Платформата</a>
+      <h1 class="game-toolbar__title">Умножение с букви</h1>
+      <output id="timer" class="timer-chip" role="timer" aria-label="Изминато време">00 : 00 : 00</output>
+    </div>
+    <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
+      <button id="btn-new" class="btn btn--primary" type="button">Нова задача</button>
+      <button id="btn-solution" class="btn btn--secondary" type="button">Решение</button>
+      <button id="btn-save" class="btn btn--secondary" type="button">Запамети</button>
+      <button id="btn-load" class="btn btn--secondary" type="button">Зареди</button>
+      <button id="btn-list" class="btn btn--secondary" type="button">Списък</button>
+      <button id="btn-clear" class="btn btn--secondary" type="button">Изчисти таблицата</button>
+    </div>
+  </header>
+
+  <main class="game-layout">
+    <!-- Дългото умножение с букви -->
+    <section class="panel" aria-labelledby="h-task">
+      <div class="panel__head">
+        <h2 id="h-task">Умножение</h2>
+        <label class="scale-label">Мащаб
+          <input type="range" id="scale-slider" min="0.5" max="2" step="0.1" value="1"
+                 aria-label="Мащаб на таблиците">
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table id="table-task"></table>
+      </div>
+    </section>
+
+    <!-- Таблица буква ↔ цифра с маркиране -->
+    <section class="panel" aria-labelledby="h-letters">
+      <div class="panel__head">
+        <h2 id="h-letters">Букви &harr; цифри</h2>
+        <p class="panel__hint">Кликни цифра, за да я маркираш или демонтираш маркировката.</p>
+      </div>
+      <div class="table-scroll">
+        <table id="table3-task">
+          <tbody id="letters-container"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Конзола: бележки и команди -->
+    <section class="panel" aria-labelledby="h-console">
+      <div class="panel__head">
+        <h2 id="h-console">Конзола</h2>
+        <button id="btn-run" class="btn btn--primary btn--sm" type="button">Изпълни маркирана команда</button>
+      </div>
+      <textarea id="Textarea" rows="6"
+        placeholder="Пиши бележки тука. За да изпълниш команда, маркирай текста и натисни „Изпълни маркирана команда“. Команди: showList, clear."></textarea>
+    </section>
+  </main>
+
+  <!-- Модал за стартови параметри: замества native prompt() диалозите -->
+  <dialog id="params-modal" aria-labelledby="params-title">
+    <form method="dialog" id="params-form">
+      <h2 id="params-title" class="modal__title">Стартови параметри</h2>
+      <p class="modal__desc">Избери колко цифри да има всеки множител (от 1 до 6).</p>
+
+      <fieldset class="pill-group">
+        <legend>Първи множител</legend>
+        <label class="pill"><input type="radio" name="length-first" value="1"><span>1</span></label>
+        <label class="pill"><input type="radio" name="length-first" value="2"><span>2</span></label>
+        <label class="pill"><input type="radio" name="length-first" value="3" checked><span>3</span></label>
+        <label class="pill"><input type="radio" name="length-first" value="4"><span>4</span></label>
+        <label class="pill"><input type="radio" name="length-first" value="5"><span>5</span></label>
+        <label class="pill"><input type="radio" name="length-first" value="6"><span>6</span></label>
+      </fieldset>
+
+      <fieldset class="pill-group">
+        <legend>Втори множител</legend>
+        <label class="pill"><input type="radio" name="length-second" value="1"><span>1</span></label>
+        <label class="pill"><input type="radio" name="length-second" value="2"><span>2</span></label>
+        <label class="pill"><input type="radio" name="length-second" value="3" checked><span>3</span></label>
+        <label class="pill"><input type="radio" name="length-second" value="4"><span>4</span></label>
+        <label class="pill"><input type="radio" name="length-second" value="5"><span>5</span></label>
+        <label class="pill"><input type="radio" name="length-second" value="6"><span>6</span></label>
+      </fieldset>
+
+      <div class="modal__actions">
+        <button type="button" id="params-cancel" class="btn btn--secondary">Отказ</button>
+        <button type="submit" id="params-confirm" class="btn btn--primary">Започни</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>

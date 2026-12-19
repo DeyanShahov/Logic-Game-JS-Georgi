@@ -1,67 +1,59 @@
-<!DOCTYPE html>
-<html lang="en">
+﻿<!DOCTYPE html>
+<html lang="bg">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
-    <title>Логическа игра</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="./css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Логически игри — платформа</title>
+  <link rel="stylesheet" href="assets/css/base.css">
 </head>
-<body> 
-  <nav class="navbar navbar-light bg-light">
-    <form class="form-inline">
-      <button class="btn btn-outline-success" type="button" onclick="reloadGame()">Нова задача</button>
-      <button class="btn btn-sm btn-outline-secondary" type="button" onclick="showList()" data-toggle="tooltip" data-placement="bottom" title="showList">Списък</button>
-      <button class="btn btn-sm btn-outline-secondary" type="button" onclick="showSolution()">Решение</button>
-      <button class="btn btn-sm btn-outline-secondary" type="button" onclick="saveGame()">Запамети</button>
-      <button class="btn btn-sm btn-outline-secondary" type="button" onclick="loadGame()">Зареди</button>
-    </form>
-    <div id="timer" style="margin-left: auto;">00 : 00 : 00</div>
-    <button class="btn btn-sm btn-outline-secondary" type="button" style="margin-left: auto;" onclick="clearTable()">Изчисти таблицата</button>
-    <button class="btn btn-outline-success my-2 my-sm-0" type="submit" style="margin-left: auto;" onclick="executeCommand()">Стартираи кода от текст полето</button>
-  </nav> 
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <h1 class="site-title">Логически игри</h1>
+      <p class="site-tagline">Избери си предизвикателство от картите по-долу и започни да мислиш.</p>
+    </div>
+  </header>
 
- 
+  <main class="container">
+    <h2 class="visually-hidden">Налични игри</h2>
+    <ul class="card-grid" role="list">
+      <li>
+        <a class="card" href="games/multiplication/index.html">
+          <span class="card__icon" aria-hidden="true">✖️</span>
+          <h3 class="card__title">Умножение с букви</h3>
+          <p class="card__desc">Всяка цифра от умножението е скрита зад буква. Познай съответствието буква→цифра и попълни решението до край.</p>
+          <span class="badge badge--live">Играй сега</span>
+        </a>
+      </li>
+      <li>
+        <article class="card card--soon" aria-disabled="true">
+          <span class="card__icon" aria-hidden="true">🧩</span>
+          <h3 class="card__title">Судоку и кръстопици</h3>
+          <p class="card__desc">Класически числови и думови puzzle-и за мислене.</p>
+          <span class="badge badge--soon">Скоро</span>
+        </article>
+      </li>
+      <li>
+        <article class="card card--soon" aria-disabled="true">
+          <span class="card__icon" aria-hidden="true">🔷</span>
+          <h3 class="card__title">Неограми</h3>
+          <p class="card__desc">Визуален grid puzzle: възстанови скритата картинка по числовите подсказки.</p>
+          <span class="badge badge--soon">Скоро</span>
+        </article>
+      </li>
+      <li>
+        <article class="card card--soon" aria-disabled="true">
+          <span class="card__icon" aria-hidden="true">🃏</span>
+          <h3 class="card__title">Памет и асоциации</h3>
+          <p class="card__desc">Намери двойките и тренирай концентрацията си.</p>
+          <span class="badge badge--soon">Скоро</span>
+        </article>
+      </li>
+    </ul>
+  </main>
 
-  <div id="slider-container">
-    <input type="range" id="scale-slider" min="0.5" max="2" step="0.1" value="1" />
-  </div>
-  <div class="container text-center">
-    <div class="row">
-      <div class="col">
-        <table id="table-task"> </table>
-      </div>
-      <div class="col">
-        <div class="fields">
-          <table id="table2-task"> </table>
-        </div>            
-      </div>
-      <div class="col">      
-        <div class="table-container"> 
-          <div id="container">            
-            <div id="table-container">
-              <table id="table3-task">
-                <tbody id="letters-container"></tbody>
-              </table>    
-            </div>
-          </div>    
-        </div>
-      </div>        
-    </div>  
-  </div>
-
-  <!-- <div id="textPole" style="position: relative;">
-    <textarea class="fixed" id="" cols="250"  rows="10"></textarea>
-    <button class="myButton">Button</button>
-  </div> -->
-
-  <div class="form-group" style="position: relative;">
-    <textarea class="fixed-bottom" id="Textarea" rows="10" placeholder="Може да се пише тука! За изпълнение на команди точния текст трябва да е маркиран!
-Да се преправи Z индекса на обектите и ще се оправи кликането навсякъде в текст ареа полето. Има бъг при сметка на 9 цифрено с 9 цифрено число."></textarea>   
-  </div>    
-
-  <script src="script.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+  <footer class="site-footer">
+    <p>Платформа за логически игри · vanilla HTML/CSS/JS</p>
+  </footer>
 </body>
 </html>

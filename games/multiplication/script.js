@@ -1,4 +1,4 @@
-var firstParameter, secondParameter, result;
+﻿var firstParameter, secondParameter, result;
 var secondMassive = []; // Втория множител представен като масив
 var letterToDigit = {}; // Списък с записани Букви към Цифри 
 var usedLetters = ''; // Текст с използваните букви  
@@ -8,38 +8,69 @@ var solutionButtonFase = true; // Текущо състояние на буто�
 var solutionMatrix = []; // Празен масив за бъдещата таблица за въвеждане на евентуални отговори
 var tableLetterWithDigitsMatrix = [] // Празен масив за състоянието на клетките маркирани ли са или не
 
-function inputAndSetParameters(inputNumber){
+// --- Стартови параметри чрез in-page модал (замества native prompt диалозите) ---
+var pendingParamsCallback = null;
 
-  // Проверка дали играта е ново стартирана или след рестарт
-  if (isNaN(result)){
-     // Въвеждане и валидиране на входните данни за параметрите
-     while(isNaN(firstParameter) || isNaN(secondParameter)){
-      var input = prompt("Въведете множителя до колко цифрен да е. Възможният избор е в интервала от 1 до 6:");
-      var inputNumber = parseInt(input);
+function openParametersModal(onConfirm, defaults) {
+  pendingParamsCallback = onConfirm;
+  setRadioValue('length-first', defaults.first);
+  setRadioValue('length-second', defaults.second);
+  document.getElementById('params-modal').showModal();
+}
 
-      // Валидация и записване на входните данни
-      if (isNaN(inputNumber) || inputNumber < 1 || inputNumber > 6) {
-        alert("Невалидно! Моля, въведете число от 1 до 6.");
-      } else {
-        setParameters(inputNumber);
-      }};
+function setRadioValue(name, value) {
+  var radio = document.querySelector('input[name="' + name + '"][value="' + value + '"]');
+  if (radio) radio.checked = true;
+}
 
-  } else {
-    // Рестартирване на играта, като вземам дължината на текущите параметрите и директно преизчислявам наново
-    var lengthFirstParameter = firstParameter.toString().length;
-    var lengthSecondParameter = secondParameter.toString().length;
-    firstParameter = NaN ;
-    secondParameter = NaN;
-    setParameters(lengthFirstParameter);
-    setParameters(lengthSecondParameter);
-  }
- 
+// Текущи дължини на множителите — като defaults при „Нова задача“
+function currentParameterLengths() {
+  return {
+    first: isNaN(firstParameter) ? 3 : firstParameter.toString().length,
+    second: isNaN(secondParameter) ? 3 : secondParameter.toString().length
+  };
+}
 
-  // Изчисляване на резултата от умножението
+// Прилагане на избраните дължини и изчисляване на умножението
+function applyParameters(firstLength, secondLength) {
+  firstParameter = NaN;
+  secondParameter = NaN;
+  setParameters(firstLength);
+  setParameters(secondLength);
   result = firstParameter * secondParameter;
-
-  // Преобразуване на втория множител в текстов масив от данни
   secondMassive = secondParameter.toString().split('').reverse().map(Number);
+}
+
+// Пълно стартиране на нова игра с дадени параметри
+function startNewGame(firstLength, secondLength) {
+  usedLetters = '';
+  letterToDigit = {};
+  secondMassive = [];
+  letterMatrix = [];
+  digitsMatrix = [];
+  solutionMatrix = [];
+  tableLetterWithDigitsMatrix = [];
+  solutionButtonFase = true;
+
+  applyParameters(firstLength, secondLength);
+  deleteAllTables();
+  generateExpression();
+  setTableLetterWithDigits();
+  runTimer();
+}
+
+// Мащаб на таблиците: listener-ът се качва веднъж при стартиране,
+// за да не се натрупва при всяко „Нова задача“
+function initScaleSlider() {
+  var scaleSlider = document.getElementById('scale-slider');
+  var taskTable = document.getElementById('table-task');
+  var lettersTable = document.getElementById('table3-task');
+
+  scaleSlider.addEventListener('input', function () {
+    var scale = scaleSlider.value;
+    taskTable.style.transform = 'scale(' + scale + ')';
+    lettersTable.style.transform = 'scale(' + scale + ')';
+  });
 }
 
 function setParameters(number){
@@ -66,7 +97,7 @@ function setParameters(number){
           parameter = Math.floor(Math.random() * 900000) + 100000;
           break;
         case 7:
-          firstParameter = Math.floor(Math.random() * 9000000) + 1000000;
+          parameter = Math.floor(Math.random() * 9000000) + 1000000;
           break;
         case 8:
           parameter = Math.floor(Math.random() * 90000000) + 10000000;
@@ -142,9 +173,8 @@ function generateExpression() {
     // Добавяне на знака '+' в масива от данни, за по добра визуализация на действията
     letterMatrix[Math.ceil(secondMassive.length / 2)][0] = '+';
 
+    createSolutionMatrix();
     printMatrix(letterMatrix);
-
-    setFieldForSolution(letterMatrix);    
 }
 
 function createSolutionMatrix() {
@@ -154,8 +184,8 @@ function createSolutionMatrix() {
   solutionMatrix = Array.from({ length: rows }, () => new Array(columns));
 }
 
-function printMatrix( matrix ) {
-  const table = document.querySelector('table');
+function printMatrix( matrix, game = 'new' ) {
+  const table = document.getElementById('table-task');
 
   // Изграждане на таблица спрямо данните от подадената матрицата
   matrix.forEach((x, index) => {
@@ -163,12 +193,49 @@ function printMatrix( matrix ) {
     // Добавяне на подчертавания под парвия и преди последния ред в таблицата
     if (index == 0 || index == secondMassive.length) row.classList.add("border-between-rows");
 
-    x.forEach(letter => {
+    x.forEach((letter, indexCol) => {
       const cell = document.createElement('td');
-      cell.textContent = letter;
+      cell.setAttribute('data-row', index);
+      cell.setAttribute('data-coll', indexCol);
+
+      if (/[a-zA-Z]/.test(letter)) {
+        // Буквата и полето за отговор споделят една и съща колона
+        const glyph = document.createElement('span');
+        glyph.className = 'glyph';
+        glyph.textContent = letter;
+        cell.appendChild(glyph);
+        createInputField(cell, game);
+      } else {
+        cell.textContent = letter;
+      }
+
       row.appendChild(cell);
     });
     table.appendChild(row);
+  });
+
+  alignColumnGrid(matrix);
+}
+
+// Фиксирана колонова мрежа: и двете таблици споделят едни и съши колони,
+// за да стои всеки отговор точно под съответната цифра/буква от умножението
+function alignColumnGrid(matrix) {
+  // Еднати колони в px: и двете таблици споделят една и съща мрежа от колони
+  var cellPx = 34;
+  var cols = matrix[0].length;
+  ['table-task'].forEach(function (id) {
+    var table = document.getElementById(id);
+    table.style.tableLayout = 'fixed';
+    table.style.width = 'auto';
+    var old = table.querySelector('colgroup');
+    if (old) old.remove();
+    var colgroup = document.createElement('colgroup');
+    for (var i = 0; i < cols; i++) {
+      var col = document.createElement('col');
+      col.style.width = cellPx + 'px';
+      colgroup.appendChild(col);
+    }
+    table.insertBefore(colgroup, table.firstChild);
   });
 }
 
@@ -181,21 +248,7 @@ function convertDigitsToLetter(number, letterToDigit) {
 }
 
 function setTableLetterWithDigits( game = 'new'){
-  var scaleSlider = document.getElementById('scale-slider');
-  var tableContainer1 = document.getElementById('table-container');
-  var tableContainer2 = document.getElementById('table-task');
-  var table2 = document.getElementById('table2-task');
 
-  function changeScale() {
-    var scale = scaleSlider.value;
-    tableContainer1.style.transform = 'scale(' + scale + ')';      
-    tableContainer2.style.transform = 'scale(' + scale + ')';  
-
-    const opacityValue = this.value;
-    table2.style.opacity = scaleSlider["max"] - opacityValue;    
-  }
-
-  scaleSlider.addEventListener('input', changeScale);
 
 
   function toggleMark(event) {
@@ -286,8 +339,8 @@ function filterUniqueLetters() {
 }
 
 function showList(){
-  // Получаване на референция към текстовото поле с клас "fixed-bottom"
-  const textArea = document.querySelector('.fixed-bottom'); 
+  // Получаване на референция към текстовото поле (конзолата)
+  const textArea = document.getElementById('Textarea'); 
 
   // Прочитане на информацията от обекта и отпечатване на един ред
   let output = '';
@@ -305,51 +358,16 @@ function showList(){
 }
 
 
-function setFieldForSolution(letterMatrix, game = 'new') {
-  var table = document.getElementById('table2-task');
-
-  letterMatrix.forEach((x, indexRow) => {
-    var row = document.createElement('tr');
-    if (indexRow == 0 || indexRow == letterMatrix.length - 2) {
-      row.classList.add("border-between-rows");
-    }
-
-    x.forEach((letter, indexCol) => {
-      var cell = document.createElement('td');
-
-      cell.setAttribute('data-row', indexRow);
-      cell.setAttribute('data-coll', indexCol);
-
-      if (/[a-zA-Z]/.test(letter)) {
-        cell.textContent = '';
-        createInputField(cell, game);
-      } else {
-        cell.textContent = letter;
-      }
-      
-      row.appendChild(cell);
-    });
-
-    table.appendChild(row);
-  });
-
-  // Генерирам масив в който ще се записват цифрите които са открити ако играта е нова
-  if(game === 'new')  createSolutionMatrix();
-}
 
 function createInputField(cell, game) {
   var input = document.createElement('input');
   input.type = 'text';
   input.maxLength = 1;
 
-  // Проверка дали изграждането на полетата е за игра след изтегляне на save
-  // Ако се изпълни попълва таблицата
-  if(game === 'load')
-  {
-    var isNumber = solutionMatrix[cell.dataset.row][cell.dataset.coll];
-
-    if(!isNaN(isNumber)) input.value = isNumber;
-  };
+  // Попълване на вече въведени цифри (заредена игра или завръщане от „Решение“)
+  var savedRow = solutionMatrix[cell.dataset.row];
+  var saved = savedRow && savedRow[cell.dataset.coll];
+  if (saved !== undefined && saved !== null && !isNaN(saved)) input.value = saved;
 
   input.addEventListener('input', () => {
     var inputValue = Number(input.value);
@@ -395,8 +413,6 @@ function deleteAllTables() {
   var table = document.getElementById('table-task'); // Идентификация на елемента, която искаме да изтрием
   deleteElements(table);
 
-  var table2 = document.getElementById('table2-task');
-  deleteElements(table2);
 
   var tbody = document.getElementById('letters-container');
   deleteElements(tbody);
@@ -414,20 +430,14 @@ function clearTextarea() {
   textarea.value = '';
 }
 
-function reloadGame(){
-  usedLetters = "";
-  letterToDigit = {};
-  secondMassive = [];
-  letterMatrix = [];
-  digitsMatrix = [];
-  solutionMatrix = [];
-  tableLetterWithDigitsMatrix = [];
+function logToConsole(message) {
+  var textarea = document.getElementById('Textarea');
+  textarea.value += '\n' + message;
+}
 
-  inputAndSetParameters();
-  deleteAllTables();
-  generateExpression();
-  setTableLetterWithDigits();
-  runTimer();
+// „Нова задача“: модалът пита за дължините, потвърждението стартира играта
+function reloadGame(){
+  openParametersModal(startNewGame, currentParameterLengths());
 }
 
 function showSolution(){
@@ -450,7 +460,11 @@ function clearTable(){
   setTableLetterWithDigits();
 }
 
+var timerFrameId = null;
+
 function runTimer(){
+  // Един активен rAF цикъл: старият се спира, за да не се натрупват таймери при рестарт
+  if (timerFrameId !== null) cancelAnimationFrame(timerFrameId);
    // Функция за форматиране на числото с водеща нула
    function formatNumber(number) {
     return number < 10 ? "0" + number : number;
@@ -475,7 +489,7 @@ function runTimer(){
     document.getElementById("timer").textContent = formattedHours + " : " + formattedMinutes + " : " + formattedSeconds;
 
     // Повтаряне на функцията за обновяване на таймера на следващият тик
-    requestAnimationFrame(updateTimer);
+    timerFrameId = requestAnimationFrame(updateTimer);
   }
 
   // Запазване на стартовата дата и стартиране на таймера
@@ -526,22 +540,23 @@ function saveGame(){
   var json = JSON.stringify(toSave);
 
   // Записване на JSON в localStorage
-  localStorage.setItem('game', json);
+  // Ключът е уникален за играта, за да не се конкури със запаметяванията на други игри от платформата
+  localStorage.setItem('multiplication-save', json);
 
-  // Получаване на референция към текстовото поле с клас "fixed-bottom"
-  const textArea = document.querySelector('.fixed-bottom'); 
+  // Получаване на референция към текстовото поле (конзолата)
+  const textArea = document.getElementById('Textarea'); 
 
   // Записване на резултата в текстовото поле
   textArea.value += '\n' + 'Играта е запаметена!';
 }
 
 function loadGame(){
-  // Получаване на референция към текстовото поле с клас "fixed-bottom"
-  const textArea = document.querySelector('.fixed-bottom'); 
+  // Получаване на референция към текстовото поле (конзолата)
+  const textArea = document.getElementById('Textarea'); 
 
-  if (localStorage.getItem('game') !== null) {
+  if (localStorage.getItem('multiplication-save') !== null) {
     // Взимане на JSON от localStorage
-    var storedJson = localStorage.getItem('game');
+    var storedJson = localStorage.getItem('multiplication-save');
 
     // Преобразуване на JSON в масиви
     var gameData = JSON.parse(storedJson);
@@ -563,8 +578,7 @@ function loadGame(){
     deleteAllTables()
 
     // Стартиране на играта използвайки данните
-    printMatrix(letterMatrix);
-    setFieldForSolution(letterMatrix, 'load');
+    printMatrix(letterMatrix, 'load');
     setTableLetterWithDigits('load');
 
     // Използване на масивите
@@ -576,13 +590,38 @@ function loadGame(){
 }
 
 
-function initializeGame(){
-  inputAndSetParameters();
-  //setParameters();
-  generateExpression();
-  setTableLetterWithDigits();
-  runTimer();
-}
+// --- Свързване на бутоните (без inline onclick в markup-а) ---
+document.getElementById('btn-new').addEventListener('click', reloadGame);
+document.getElementById('btn-solution').addEventListener('click', showSolution);
+document.getElementById('btn-save').addEventListener('click', saveGame);
+document.getElementById('btn-load').addEventListener('click', loadGame);
+document.getElementById('btn-list').addEventListener('click', showList);
+document.getElementById('btn-clear').addEventListener('click', clearTable);
+document.getElementById('btn-run').addEventListener('click', executeCommand);
 
+// --- Модал за стартови параметри: потвърждение, отказ и Esc ---
+document.getElementById('params-form').addEventListener('submit', function () {
+  var first = Number(document.querySelector('input[name="length-first"]:checked').value);
+  var second = Number(document.querySelector('input[name="length-second"]:checked').value);
+  var callback = pendingParamsCallback;
+  pendingParamsCallback = null;
+  if (callback) callback(first, second);
+});
+
+document.getElementById('params-cancel').addEventListener('click', function () {
+  document.getElementById('params-modal').close();
+});
+
+document.getElementById('params-modal').addEventListener('cancel', function () {
+  pendingParamsCallback = null;
+  if (!document.getElementById('table-task').rows.length) {
+    logToConsole('Играта не е стартирана: параметрите не са потвърдени.');
+  }
+});
+
+function initializeGame() {
+  initScaleSlider();
+  openParametersModal(startNewGame, { first: 3, second: 3 });
+}
 
 initializeGame();
