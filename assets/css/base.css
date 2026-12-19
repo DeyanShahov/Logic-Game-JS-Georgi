@@ -4,23 +4,57 @@
    и може да се включва от бъдещите игри за консистентен визуален език.
    ========================================================================== */
 
+/* Тъмната тема е БАЗОВА (:root) — страниците се рендерират тъмни дори без JS.
+   Светлата е override чрез [data-theme="light"], който theme.js слага при избор.
+   Контраст (тъмна): текст 6.7:1, muted 6.7:1, accent 8:1 върху повърхността;
+   primary бутон #2563eb с бял текст 5.1:1 и 3.3:1 срещу тъмния фон (UI компонент). */
 :root {
-  /* Цветове (контраст проверен до WCAG AA: текст >= 4.5:1 върху повърхността) */
+  --color-bg: #0f1420;
+  --color-surface: #171e2e;
+  --color-text: #e6eaf2;
+  --color-text-muted: #9aa5b8;
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-accent: #8ab4ff; /* син за текст/линкове/ghost — отделен от button фона */
+  --color-border: #2a3347;
+
+  /* Tint повърхности: hover, акцент, „дадени/скоро“ клетки, peer highlights */
+  --color-surface-alt: #1d2536;
+  --color-surface-hover: #232c40;
+  --color-surface-accent: #24304a;
+  --color-surface-peer: #1f2a3d;
+  --color-badge-soon-bg: #2a3347;
+  --color-badge-soon-text: #c3cad6;
+
+  /* Форма и сенки */
+  --radius-md: 14px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
+  --shadow-card-hover: 0 4px 10px rgb(0 0 0 / 0.45), 0 16px 32px rgb(0 0 0 / 0.4);
+
+  /* Типография */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Светла тема (override). Контраст проверен до WCAG AA: текст >= 4.5:1. */
+[data-theme="light"] {
   --color-bg: #f4f6fb;
   --color-surface: #ffffff;
   --color-text: #1c2333;
   --color-text-muted: #4b5563;
   --color-primary: #1d4ed8;
   --color-primary-dark: #1e40af;
+  --color-accent: #1d4ed8;
   --color-border: #d7dce5;
 
-  /* Форма и сенки */
-  --radius-md: 14px;
+  --color-surface-alt: #f8fafc;
+  --color-surface-hover: #eef1f6;
+  --color-surface-accent: #e8edfb;
+  --color-surface-peer: #eef2fb;
+  --color-badge-soon-bg: #e5e7eb;
+  --color-badge-soon-text: #374151;
+
   --shadow-card: 0 1px 3px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.06);
   --shadow-card-hover: 0 4px 10px rgb(16 24 40 / 0.10), 0 16px 32px rgb(16 24 40 / 0.12);
-
-  /* Типография */
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 * {
@@ -38,8 +72,16 @@ body {
 /* --- Хедър --- */
 
 .site-header {
+  position: relative; /* за absolutely-позиционирания бутон на темата */
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+}
+
+/* Бутон за смяна на тема: горе вдясно в header-а на стартовата страница */
+.site-theme-toggle {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
 }
 
 .site-header__inner {
@@ -111,7 +153,7 @@ a.card:focus-visible {
 
 /* Карта в состояние „скоро“: не е интерактивна, визуално приглушена */
 .card--soon {
-  background: #fafbfd;
+  background: var(--color-surface-alt);
   border-style: dashed;
 }
 
@@ -152,8 +194,8 @@ a.card:focus-visible {
 }
 
 .badge--soon {
-  background: #e5e7eb;
-  color: #374151;
+  background: var(--color-badge-soon-bg);
+  color: var(--color-badge-soon-text);
 }
 
 /* --- Футър --- */
