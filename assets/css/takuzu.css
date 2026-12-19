@@ -1,0 +1,157 @@
+/* ============================================================
+   Такзу (бинарно судоку) — mobile-first, тъмна тема по база.
+   Мрежата сглобява размера на полето от --tsize (6 или 8),
+   за да се побира на 390 px без хоризонтален overflow.
+   ============================================================ */
+
+/* --- Разположение: една колона на телефон, две от 1024 px --- */
+.takuzu-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .takuzu-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+/* --- Мрежа --- */
+.tboard {
+  --tgap: 5px;
+  /* Клетката расте до 76 px, но на тясна екрана се свива, за да
+     останат 8 колони в ширината на панела (без overflow). */
+  --tcell: clamp(34px, calc((100vw - 4.5rem - var(--tsize, 6) * var(--tgap)) / var(--tsize, 6)), 76px);
+  display: grid;
+  grid-template-columns: repeat(var(--tsize, 6), var(--tcell));
+  gap: var(--tgap);
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+.tcell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font: inherit;
+  font-size: calc(var(--tcell) * 0.55);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.tcell:hover {
+  background: var(--color-surface-hover);
+}
+
+.tcell:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Дадено поле (от генератора) — цифрата е приглушена и не се пипа. */
+.tcell--given {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* Полета, попълнени от играча — акцентна повърхност и ярка цифра. */
+.tcell--player {
+  background: var(--color-surface-accent);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+/* Конфликт (нарушено правило) — янтарен токен за двете теми;
+   прозрачни фонове, за да не се чупи контрастът на текста. */
+.tcell--conflict {
+  border-color: #f59e0b;
+  background: rgb(245 158 11 / 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcell {
+    transition: none;
+  }
+}
+
+/* --- Оуърлей за победа (същият вид като при Судоку/Неограма/Памет) --- */
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* Авторският display:flex печели срещу UA-овото [hidden] — връщаме скриването */
+.win-overlay[hidden] {
+  display: none;
+}
+
+.win-card {
+  max-width: min(92vw, 24rem);
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+  text-align: center;
+}
+
+.win-card .modal__actions {
+  justify-content: center;
+}
+
+/* --- Модал за избор на ниво: <dialog> има UA-бял фон; token-ите го
+       върнат в текущата тема (тъмна по подразбиране). --- */
+
+#puzzle-modal {
+  max-width: min(92vw, 28rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+}
+
+#puzzle-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Тесни екрани: по-стегнати вътрешни отстъпи, за 8-колонната мрежа да остане с
+   приемливо тапа поле (~39 px вместо ~35 px) без хоризонтален overflow. */
+@media (max-width: 480px) {
+  .takuzu-layout {
+    padding: 0.5rem;
+    gap: 0.75rem;
+  }
+
+  .takuzu-layout > .panel {
+    padding: 0.6rem;
+  }
+
+  .tboard {
+    --tgap: 4px;
+    --tcell: clamp(34px, calc((100vw - 3rem - var(--tsize, 6) * var(--tgap)) / var(--tsize, 6)), 76px);
+  }
+}

@@ -376,3 +376,10 @@
   outline-offset: 1px;
   background: var(--color-surface-accent);
 }
+
+/* Авторският display на компонентите (.btn, .win-overlay) печели срещу
+   UA-овото [hidden] { display: none }. Връщаме скриването глобално, за да
+   работи btn.hidden и similar в игрите (Продължи след победа и др.). */
+[hidden] {
+  display: none !important;
+}
