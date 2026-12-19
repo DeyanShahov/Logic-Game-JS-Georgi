@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Судоку — Логически игри</title>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/sudoku.css?v=2">
+</head>
+<body>
+  <header class="game-toolbar">
+    <div class="game-toolbar__row">
+      <a class="btn btn--ghost" href="../../index.html">&larr; Платформата</a>
+      <h1 class="game-toolbar__title">Судоку</h1>
+    </div>
+    <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
+      <button id="btn-new" class="btn btn--primary" type="button">Нова игра</button>
+      <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
+      <button id="btn-undo" class="btn btn--secondary" type="button">Отмяна</button>
+      <button id="btn-notes" class="btn btn--secondary" type="button" aria-pressed="false">Молив</button>
+      <button id="btn-solution" class="btn btn--secondary" type="button" aria-pressed="false">Решение</button>
+    </div>
+  </header>
+
+  <main class="sudoku-layout">
+    <!-- Дъската -->
+    <section class="panel" aria-labelledby="h-board">
+      <div class="panel__head">
+        <h2 id="h-board">Дъска <span id="level-badge" class="badge badge--soon">—</span></h2>
+        <p id="status-line" class="panel__hint" role="status" aria-live="polite">Избери ниво и започни.</p>
+      </div>
+      <div class="board-scroll">
+        <div id="board" class="board" aria-label="Судоку дъска, 9 реда по 9 колони"></div>
+      </div>
+    </section>
+
+    <!-- Цифров панел -->
+    <section class="panel" aria-labelledby="h-pad">
+      <div class="panel__head">
+        <h2 id="h-pad">Цифри</h2>
+        <p class="panel__hint">Тапни клетка, после цифра. На клавиатурата: стрелки, 1–9, Backspace.</p>
+      </div>
+      <div id="pad" class="pad"></div>
+      <button id="btn-erase" class="btn btn--secondary pad__erase">Изтрий</button>
+    </section>
+  </main>
+
+  <!-- Оуърлей за победа -->
+  <div id="win-overlay" class="win-overlay" hidden>
+    <div class="win-card" role="alertdialog" aria-labelledby="win-title" aria-describedby="win-summary">
+      <h2 id="win-title" class="modal__title">Решено! 🎉</h2>
+      <p id="win-summary" class="modal__desc"></p>
+      <div class="modal__actions">
+        <button id="btn-win-new" class="btn btn--primary">Нова игра</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал за стартово ниво -->
+  <dialog id="level-modal">
+    <form method="dialog" id="level-form">
+      <h2 class="modal__title">Ново судоку</h2>
+      <p class="modal__desc">Избери ниво на трудност. Дъската се генерира с гарантирано уникално решение.</p>
+      <fieldset class="pill-group">
+        <legend>Ниво</legend>
+        <label class="pill"><input type="radio" name="level" value="easy"><span>Лесна</span></label>
+        <label class="pill"><input type="radio" name="level" value="medium" checked><span>Средна</span></label>
+        <label class="pill"><input type="radio" name="level" value="hard"><span>Трудна</span></label>
+      </fieldset>
+      <div class="modal__actions">
+        <button type="button" id="level-cancel" class="btn btn--secondary">Отказ</button>
+        <button type="submit" class="btn btn--primary">Започни</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="sudoku-core.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

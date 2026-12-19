@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <title>Судоку — тест на ядрото</title>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="sudoku-core.js"></script>
+  <script>
+    const log = [];
+    function assert(name, cond) { log.push((cond ? 'PASS' : 'FAIL') + ' ' + name); }
+
+    for (const level of ['easy', 'medium', 'hard']) {
+      const t0 = performance.now();
+      const { puzzle, solution } = SudokuCore.generatePuzzle(level);
+      const ms = Math.round(performance.now() - t0);
+
+      let full = true;
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) if (!solution[r][c]) full = false;
+      assert(level + ': solution is full', full);
+      assert(level + ': unique solution', SudokuCore.countSolutions(puzzle.map(x => x.slice()), 3) === 1);
+
+      const clues = puzzle.flat().filter(v => v !== 0).length;
+      assert(level + ': clue count reasonable (' + clues + ')', clues <= 38 && clues >= SudokuCore.LEVEL_CLUES[level] - 2);
+
+      // Конфликт: въведена цифра, дублираща ДАДЕНА в същия ред
+      const empty = [];
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) if (puzzle[r][c] === 0) empty.push([r, c]);
+      const [r0, c0] = empty[0];
+      let givenCol = -1;
+      for (let c = 0; c < 9; c++) {
+        if (c !== c0 && puzzle[r0][c] !== 0) { givenCol = c; break; }
+      }
+      const board = puzzle.map(x => x.slice());
+      board[r0][c0] = puzzle[r0][givenCol];
+      const conf = SudokuCore.computeConflicts(board, puzzle);
+      assert(level + ': entered duplicate flagged', conf.has(r0 * 9 + c0));
+      assert(level + ': given cell not flagged', !conf.has(r0 * 9 + givenCol));
+
+      // Пълна вярна дъска => без конфликти
+      const conf2 = SudokuCore.computeConflicts(solution, puzzle);
+      assert(level + ': solved board has no conflicts', conf2.size === 0);
+
+      log.push(level + ': generation ' + ms + ' ms');
+    }
+
+    // Два въведени еднакви цифри в един ред => и двете са маркирани
+    const { puzzle } = SudokuCore.generatePuzzle('medium');
+    const empty = [];
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) if (puzzle[r][c] === 0) empty.push([r, c]);
+    const [r1, c1] = empty[0];
+    const partner = empty.find(([r, c]) => r === r1 && c !== c1);
+    let v = 1;
+    for (; v <= 9; v++) {
+      let clash = false;
+      for (let c = 0; c < 9; c++) if (puzzle[r1][c] === v) clash = true;
+      if (!clash) break;
+    }
+    const board2 = puzzle.map(x => x.slice());
+    board2[r1][c1] = v;
+    if (partner) board2[partner[0]][partner[1]] = v;
+    const conf3 = SudokuCore.computeConflicts(board2, puzzle);
+    assert('two entered duplicates both flagged', conf3.has(r1 * 9 + c1) && (partner ? conf3.has(partner[0] * 9 + partner[1]) : true));
+
+    document.getElementById('out').textContent = log.join('\n');
+  </script>
+</body>
+</html>

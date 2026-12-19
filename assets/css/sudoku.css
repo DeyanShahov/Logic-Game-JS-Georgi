@@ -1,0 +1,200 @@
+/* Судоку — стилове на дъската, панела и оуърлея.
+   Дизайн токеновете са общи от base.css; бутоните/панелите/модалът от game.css. */
+
+:root {
+  --color-danger: #b42318;
+  --color-danger-bg: #fde8e8;
+  --color-success: #15803d;
+  --color-success-bg: #e8f6ec;
+  --cell: clamp(34px, 9.4vw, 54px);
+}
+
+/* --- Мрежа: една колона на телефон, две на лаптоп --- */
+
+.sudoku-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.sudoku-layout > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .sudoku-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    align-items: start;
+  }
+}
+
+/* --- Дъска --- */
+
+.board-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(9, var(--cell));
+  grid-auto-rows: var(--cell);
+  width: max-content;
+  margin-inline: auto;
+  border: 2px solid var(--color-text);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: clamp(1.05rem, 3.6vw, 1.5rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cell:hover {
+  background: #eef1f6;
+}
+
+/* Дебели линии между 3×3 блоковете */
+.cell--box-r {
+  border-right: 2px solid var(--color-text);
+}
+
+.cell--box-b {
+  border-bottom: 2px solid var(--color-text);
+}
+
+.cell--given {
+  color: var(--color-text);
+  font-weight: 700;
+  background: #f8fafc;
+  cursor: default;
+}
+
+/* Лекият „peer“ фон е най-рано, за да не избързва над конфликта/избора */
+.cell--peer {
+  background: #eef2fb;
+}
+
+.cell--selected {
+  box-shadow: inset 0 0 0 3px var(--color-primary);
+}
+
+/* Двойният селектор побеждава .cell:hover, за да остане червеното и при курсор върху клетката */
+.cell.cell--conflict {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+/* Режим „Решение“: дописаните от играча клетки се червоят в зелено */
+.cell.cell--solution {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  cursor: default;
+}
+
+/* Бележки (молив): мрежа 3×3 от малки цифри в клетката */
+.notes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  pointer-events: none;
+}
+
+.notes span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.55rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* --- Цифров панел --- */
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  max-width: 22rem;
+  margin: 0 auto;
+}
+
+.pad .btn {
+  min-height: 52px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pad__erase {
+  width: 100%;
+  max-width: 22rem;
+  margin: 0.6rem auto 0;
+  display: block;
+}
+
+/* --- Оуърлей за победа --- */
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* Авторският display:flex печели срещу UA-овото [hidden] — връщаме скриването */
+.win-overlay[hidden] {
+  display: none;
+}
+
+.win-card {
+  max-width: min(92vw, 22rem);
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+  text-align: center;
+}
+
+.win-card .modal__actions {
+  justify-content: center;
+}
+
+/* --- Модал за ниво (същият вид като при умножението) --- */
+
+#level-modal {
+  max-width: min(92vw, 26rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+}
+
+#level-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
