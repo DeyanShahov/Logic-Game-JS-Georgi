@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Памет и асоциации — Логически игри</title>
+  <script src="../../assets/js/theme.js"></script>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/memory.css">
+</head>
+<body>
+  <header class="game-toolbar">
+    <div class="game-toolbar__row">
+      <a class="btn btn--ghost" href="../../index.html">&larr; Платформата</a>
+      <h1 class="game-toolbar__title">Памет и асоциации</h1>
+      <button id="btn-theme" class="btn btn--ghost btn--sm"
+              type="button" aria-pressed="false" aria-label="Смени на тъмна тема">🌙</button>
+    </div>
+    <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
+      <button id="btn-new" class="btn btn--primary" type="button">Нов пъзъл</button>
+      <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
+    </div>
+  </header>
+
+  <main class="memory-layout">
+    <!-- Дъската с картите -->
+    <section class="panel" aria-labelledby="h-board">
+      <div class="panel__head">
+        <h2 id="h-board">Пъзъл <span id="puzzle-badge" class="badge badge--soon">—</span></h2>
+        <p id="status-line" class="panel__hint" role="status" aria-live="polite">Избери ниво и пъзел.</p>
+      </div>
+      <div id="board" class="mboard" aria-label="Дъска с карти"></div>
+      <p id="why-line" class="why-line" aria-live="polite"></p>
+    </section>
+
+    <!-- Обяснение и статут -->
+    <section class="panel" aria-labelledby="h-help">
+      <div class="panel__head">
+        <h2 id="h-help">Как се играе</h2>
+      </div>
+      <p class="panel__hint">Обръщаш по две карти. Ако те образуват асоциация
+        (емоджи↔дума, дума↔синоним или асоциация, държава↔столица), остават
+        отворени и научаваш защо са свързани. Намери всички двойки, за да
+        спечелиш — няма ограничение на опитите.</p>
+      <dl class="stats">
+        <dt>Ниво</dt><dd id="stat-level">—</dd>
+        <dt>Двойки</dt><dd id="stat-pairs">—</dd>
+        <dt>Ходове</dt><dd id="stat-moves">0</dd>
+        <dt>Време</dt><dd id="stat-time">0:00</dd>
+      </dl>
+      <p class="panel__hint">Клавиатура: Tab — движение между картите,
+        Enter/Space — обръщане.</p>
+    </section>
+  </main>
+
+  <!-- Оуърлей за победа -->
+  <div id="win-overlay" class="win-overlay" hidden>
+    <div class="win-card" role="alertdialog" aria-labelledby="win-title" aria-describedby="win-summary">
+      <h2 id="win-title" class="modal__title">Решено! 🎉</h2>
+      <p id="win-summary" class="modal__desc"></p>
+      <div class="modal__actions">
+        <button id="btn-win-next" class="btn btn--primary" type="button">Следващ пъзъл</button>
+        <button id="btn-win-choose" class="btn btn--secondary" type="button">Избор на пъзел</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал за избор на ниво и пъзел -->
+  <dialog id="puzzle-modal" aria-labelledby="modal-title">
+    <form method="dialog" id="puzzle-form">
+      <h2 id="modal-title" class="modal__title">Нов пъзъл</h2>
+      <p class="modal__desc">Избери ниво и конкретен пъзел. Напредъкът се пази автоматично.</p>
+
+      <fieldset class="pill-group">
+        <legend>Ниво</legend>
+        <label class="pill"><input type="radio" name="level" value="easy"><span>Лесна 6 двойки</span></label>
+        <label class="pill"><input type="radio" name="level" value="medium" checked><span>Средна 10 двойки</span></label>
+        <label class="pill"><input type="radio" name="level" value="hard"><span>Трудна 14 двойки</span></label>
+      </fieldset>
+
+      <fieldset class="pill-group picker-group">
+        <legend>Пъзел</legend>
+        <div id="puzzle-picker" class="picker" role="group" aria-label="Избери пъзел"></div>
+      </fieldset>
+
+      <div class="modal__actions">
+        <button type="button" id="picker-cancel" class="btn btn--secondary">Отказ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="puzzles.js"></script>
+  <script src="memory-core.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
