@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <title>Неограма — тест на ядрото</title>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="puzzles.js"></script>
+  <script src="nonogram-core.js"></script>
+  <script>
+    const log = [];
+    function assert(name, cond) { log.push((cond ? 'PASS' : 'FAIL') + ' ' + name); }
+
+    // --- Unit: подсказки за известна малка мрежа ---
+    const sample = NonogramCore.toNumbers(['010', '111', '010']);
+    const hints = NonogramCore.computeHints(sample);
+    assert('hints rows: [1],[3],[1]',
+      JSON.stringify(hints.rows) === JSON.stringify([[1], [3], [1]]));
+    assert('hints cols: [1],[3],[1]',
+      JSON.stringify(hints.cols) === JSON.stringify([[1], [3], [1]]));
+
+    // --- Unit: enumerateRows за подсказка [1,1] в 4 клетки ---
+    // Очаквани маски: 1001? Не — позиции: (0,2),(0,3),(1,3) => 3 варианта.
+    const opts = NonogramCore.enumerateRows([1, 1], 4);
+    assert('enumerateRows [1,1] size 4 => 3 options', opts.length === 3);
+
+    // --- Unit: solver връща 1 за уникален пъзъл ---
+    const trivial = NonogramCore.toNumbers(['11', '00']);
+    const th = NonogramCore.computeHints(trivial);
+    assert('solver: 2x2 top row => 1 solution',
+      NonogramCore.countSolutions(th.rows, th.cols, 2, 2) === 1);
+
+    // --- Unit: solver връща 2 за ямно ambigui пъзъл ---
+    // ['10','01'] и ['01','10'] имат еднакви подсказки => 2 решения.
+    const ambiguous = NonogramCore.toNumbers(['10', '01']);
+    const ah = NonogramCore.computeHints(ambiguous);
+    assert('solver: two diagonals => 2 solutions',
+      NonogramCore.countSolutions(ah.rows, ah.cols, 2, 2) === 2);
+
+    // --- Unit: пълна 2×2 мрежа => uniquely determined ---
+    const full = NonogramCore.toNumbers(['11', '11']);
+    const fh = NonogramCore.computeHints(full);
+    assert('solver: full 2x2 => 1 solution',
+      NonogramCore.countSolutions(fh.rows, fh.cols, 2, 2) === 1);
+
+    // --- Валидация на цялата колекция: уникално решение ---
+    const levels = ['easy', 'medium', 'hard'];
+    let allValid = true;
+    for (const level of levels) {
+      for (const p of window.NonogramPuzzles[level]) {
+        const t0 = performance.now();
+        const { valid, count } = NonogramCore.validatePuzzle(p.grid);
+        const ms = Math.round(performance.now() - t0);
+        const sizeOk = p.grid.length === p.size && p.grid.every(r => r.length === p.size);
+        assert(p.id + ' (' + p.name + '): unique solution (count=' + count + ', ' + ms + ' ms)', valid);
+        assert(p.id + ': grid geometry ' + p.size + '×' + p.size, sizeOk);
+        if (!valid || !sizeOk) allValid = false;
+      }
+    }
+    log.push(allValid ? 'ALL PUZZLES VALID' : 'SOME PUZZLES INVALID');
+
+    document.getElementById('out').textContent = log.join('\n');
+  </script>
+</body>
+</html>

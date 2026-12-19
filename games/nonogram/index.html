@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Неограма — Логически игри</title>
+  <script src="../../assets/js/theme.js"></script>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/nonogram.css">
+</head>
+<body>
+  <header class="game-toolbar">
+    <div class="game-toolbar__row">
+      <a class="btn btn--ghost" href="../../index.html">&larr; Платформата</a>
+      <h1 class="game-toolbar__title">Неограма</h1>
+      <button id="btn-theme" class="btn btn--ghost btn--sm"
+              type="button" aria-pressed="false" aria-label="Смени на тъмна тема">🌙</button>
+    </div>
+    <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
+      <button id="btn-new" class="btn btn--primary" type="button">Нов пъзъл</button>
+      <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
+      <button id="btn-check" class="btn btn--secondary" type="button">Проверка</button>
+      <button id="btn-xmode" class="btn btn--secondary" type="button" aria-pressed="false">Режим X</button>
+    </div>
+  </header>
+
+  <main class="nonogram-layout">
+    <!-- Дъската с подсказки -->
+    <section class="panel" aria-labelledby="h-board">
+      <div class="panel__head">
+        <h2 id="h-board">Пъзъл <span id="puzzle-badge" class="badge badge--soon">—</span></h2>
+        <p id="status-line" class="panel__hint" role="status" aria-live="polite">Избери ниво и картинка.</p>
+      </div>
+      <div class="board-scroll">
+        <div id="board" class="board" aria-label="Неограма дъска"></div>
+      </div>
+    </section>
+
+    <!-- Обяснение и статут -->
+    <section class="panel" aria-labelledby="h-help">
+      <div class="panel__head">
+        <h2 id="h-help">Как се играе</h2>
+      </div>
+      <p class="panel__hint">Числата отгоре и отляво показват колко клетки са запълнени
+        последователно във всяка линия. Подсказка „3 1" означава: блок от 3 клетки,
+        после поне една празна, после клетка. Запълни силуета точно и ще се разкрие
+        картинката.</p>
+      <dl class="stats">
+        <dt>Ниво</dt><dd id="stat-level">—</dd>
+        <dt>Грешки</dt><dd id="stat-mistakes">0</dd>
+        <dt>Останали клетки</dt><dd id="stat-left">—</dd>
+      </dl>
+      <p class="panel__hint">Клавиатура: стрелки — движение, Enter/Space — запълни,
+        X — маркирай „X“. Десен клик или дълго натискане — „X“.</p>
+    </section>
+  </main>
+
+  <!-- Оуърлей за победа -->
+  <div id="win-overlay" class="win-overlay" hidden>
+    <div class="win-card" role="alertdialog" aria-labelledby="win-title" aria-describedby="win-summary">
+      <h2 id="win-title" class="modal__title">Решено! 🎉</h2>
+      <div id="win-art" class="win-art" aria-hidden="true"></div>
+      <p id="win-summary" class="modal__desc"></p>
+      <div class="modal__actions">
+        <button id="btn-win-next" class="btn btn--primary" type="button">Следващ пъзъл</button>
+        <button id="btn-win-choose" class="btn btn--secondary" type="button">Избор на пъзъл</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал за избор на ниво и пъзъл -->
+  <dialog id="puzzle-modal" aria-labelledby="modal-title">
+    <form method="dialog" id="puzzle-form">
+      <h2 id="modal-title" class="modal__title">Нов пъзъл</h2>
+      <p class="modal__desc">Избери ниво и конкретна картинка. Напредъкът се пази автоматично.</p>
+
+      <fieldset class="pill-group">
+        <legend>Ниво</legend>
+        <label class="pill"><input type="radio" name="level" value="easy"><span>Лесна 5×5</span></label>
+        <label class="pill"><input type="radio" name="level" value="medium" checked><span>Средна 10×10</span></label>
+        <label class="pill"><input type="radio" name="level" value="hard"><span>Трудна 15×15</span></label>
+      </fieldset>
+
+      <fieldset class="pill-group picker-group">
+        <legend>Картинка</legend>
+        <div id="puzzle-picker" class="picker" role="group" aria-label="Избери картинка"></div>
+      </fieldset>
+
+      <div class="modal__actions">
+        <button type="button" id="picker-cancel" class="btn btn--secondary">Отказ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="puzzles.js"></script>
+  <script src="nonogram-core.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

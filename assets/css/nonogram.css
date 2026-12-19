@@ -1,0 +1,272 @@
+/* Неограма — стилове на дъската с подсказки, панела и оуърлея.
+   Дизайн токеновете са общи от base.css; бутоните/панелите/модалът от game.css. */
+
+:root {
+  /* Тъмна тема е базова. danger двойката е същата като при Судоку.
+     Контраст: danger текст 7:1 и success текст 6.5:1 върху фановете. */
+  --color-danger: #ff8f86;
+  --color-danger-bg: #3b1e22;
+}
+
+/* Светла тема (override): по-тъмни тонове за светъл фон. */
+[data-theme="light"] {
+  --color-danger: #b42318;
+  --color-danger-bg: #fde8e8;
+}
+
+/* --- Мрежа: една колона на телефон, две на лаптоп --- */
+
+.nonogram-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.nonogram-layout > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .nonogram-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    align-items: start;
+  }
+}
+
+/* --- Дъска --- */
+
+.board-scroll {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+}
+
+/* (N+1)×(N+1) мрежа: първи ред/колона са подсказките. */
+.board {
+  /* Размерът на клетката зависи от N (--n се задава инлайново от script.js):
+     7rem резервира страницния/панелния padding + колоната с подсказки.
+     На телефон 5×5 достига горния таван (46px), 10×10 се побира без скрол,
+     а 15×15 пада до минимум 24px (долната граница за сигурен тап) и
+     се скролва в .board-scroll. На лаптоп горният таван важи винаги. */
+  --ncell: clamp(24px, calc((100vw - 7rem) / var(--n, 9)), 46px);
+  display: grid;
+  grid-template-columns: minmax(2.4em, auto) repeat(var(--n, 9), var(--ncell));
+  grid-template-rows: auto repeat(var(--n, 9), var(--ncell));
+  width: max-content;
+  margin-inline: auto;
+  border: 2px solid var(--color-text);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+/* Клетки с подсказки */
+
+.hint {
+  display: flex;
+  gap: 0.15em;
+  padding: 0.15em 0.3em;
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(0.7rem, 2.2vw, 0.95rem);
+  font-weight: 600;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hint--corner {
+  border-right: 2px solid var(--color-text);
+  border-bottom: 2px solid var(--color-text);
+}
+
+.hint--col {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 2.2em;
+  /* Вертикална дистанция, за да не се сливат числата при стек. */
+  gap: 0.3em;
+}
+
+.hint--row {
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 2.4em;
+  /* Значителна хоризонтална дистанция: "[1, 1]" не трябва да изглежда
+     като едно число "11" (важно при 10×10 и 15×15 подсказки). */
+  gap: 0.5em;
+}
+
+/* Дебели линии на всеки 5 клетки (ориентир при 15×15) */
+
+.hint--sep-r,
+.cell--sep-r {
+  border-right: 2px solid var(--color-text);
+}
+
+.hint--sep-b,
+.cell--sep-b {
+  border-bottom: 2px solid var(--color-text);
+}
+
+/* Играчни клетки */
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: clamp(0.8rem, 2.6vw, 1.1rem);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation; /* без double-tap zoom при бързо маркиране */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cell:hover {
+  background: var(--color-surface-hover);
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+/* Запълнена клетка = силуетът */
+.cell--filled {
+  background: var(--color-primary);
+}
+
+.cell--filled:hover {
+  background: var(--color-primary-dark);
+}
+
+/* Грешно запълване: червен фон, видим и при hover */
+.cell.cell--wrong {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.cell.cell--wrong.cell--filled {
+  background: var(--color-danger);
+}
+
+/* --- Статистики в помощния панел --- */
+
+.stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.stats dt {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Оуърлей за победа (същият вид като при Судоку) --- */
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* Авторският display:flex печели срещу UA-овото [hidden] — връщаме скриването */
+.win-overlay[hidden] {
+  display: none;
+}
+
+.win-card {
+  max-width: min(92vw, 24rem);
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+  text-align: center;
+}
+
+.win-card .modal__actions {
+  justify-content: center;
+}
+
+/* Разкрита картинка: пиксели от решението */
+.win-art {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 9), 12px);
+  grid-auto-rows: 12px;
+  gap: 1px;
+  justify-content: center;
+  margin: 1rem auto;
+  width: max-content;
+}
+
+.win-art__on {
+  background: var(--color-primary);
+  border-radius: 2px;
+}
+
+.win-art__off {
+  background: var(--color-surface-alt);
+  border-radius: 2px;
+}
+
+/* --- Модал за избор на пъзъл --- */
+
+#puzzle-modal {
+  max-width: min(92vw, 28rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  /* <dialog> има UA-бял фон; token-ите го върнат в текущата тема */
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+}
+
+#puzzle-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.picker-group {
+  border: 1px solid var(--color-border);
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.picker__item {
+  min-height: 48px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
