@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Lights Out — core test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1420; color: #e6eaf2; padding: 1rem; }
+  pre { white-space: pre-wrap; background: #171e2e; border: 1px solid #2a3347; border-radius: 8px; padding: 1rem; }
+  .ok { color: #7ee2a8; }
+  .fail { color: #ff8f8f; }
+</style>
+</head>
+<body>
+<h1>Lights Out — core test</h1>
+<pre id="results">running…</pre>
+<script src="lightsout-core.js"></script>
+<script>
+(function () {
+  var C = window.LightsOutCore;
+  var lines = [];
+  var failures = 0;
+  function check(name, cond, extra) {
+    if (cond) lines.push('ok   ' + name);
+    else { failures++; lines.push('FAIL ' + name + (extra ? ' — ' + extra : '')); }
+  }
+
+  // --- formatTime ---
+  check('formatTime 0', C.formatTime(0) === '0:00');
+  check('formatTime 65', C.formatTime(65) === '1:05');
+
+  // --- makeMasks срещу brute-force съседи ---
+  function neighbours(size, i) {
+    var r = Math.floor(i / size), c = i % size;
+    var cells = [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+    var out = [];
+    cells.forEach(function (rc) {
+      if (rc[0] >= 0 && rc[0] < size && rc[1] >= 0 && rc[1] < size) {
+        out.push(rc[0] * size + rc[1]);
+      }
+    });
+    return out;
+  }
+  var masksOk = true;
+  [3, 4, 5].forEach(function (size) {
+    var masks = C.makeMasks(size);
+    for (var i = 0; i < size * size; i++) {
+      var expect = 0;
+      neighbours(size, i).forEach(function (j) { expect |= 1 << j; });
+      if (masks[i] !== expect) masksOk = false;
+    }
+  });
+  check('masks match brute-force neighbours (3×3, 4×4, 5×5)', masksOk);
+
+  // --- press коректност срещу масивна симулация ---
+  var pressOk = true;
+  [3, 4, 5].forEach(function (size) {
+    var masks = C.makeMasks(size);
+    var n = size * size;
+    for (var i = 0; i < n; i++) {
+      var arr = new Array(n);
+      for (var j = 0; j < n; j++) arr[j] = ((i * 7 + j * 13) % 3 === 0) ? 1 : 0;
+      var board = 0;
+      for (var j = 0; j < n; j++) if (arr[j]) board |= 1 << j;
+      var after = C.press(board, masks[i]);
+      neighbours(size, i).forEach(function (j) { arr[j] ^= 1; });
+      var expect = 0;
+      for (var j = 0; j < n; j++) if (arr[j]) expect |= 1 << j;
+      if (after !== expect) pressOk = false;
+    }
+  });
+  check('press matches brute-force toggle', pressOk);
+
+  // --- детерминизъм по seed ---
+  var s1 = C.scramble(42, 5, 10);
+  var s2 = C.scramble(42, 5, 10);
+  check('scramble deterministic by seed',
+    s1.board === s2.board && s1.presses.join(',') === s2.presses.join(','));
+  var s3 = C.scramble(43, 5, 10);
+  check('different seed → different board', s1.board !== s3.board);
+
+  // --- нетривиалност,distinctness и решимост: 20 seed-а × 3 нива ---
+  var levels = [
+    { size: 3, k: 4, label: 'easy' },
+    { size: 4, k: 6, label: 'medium' },
+    { size: 5, k: 10, label: 'hard' },
+  ];
+  var allOk = true, distinctOk = true, solvOk = true;
+  levels.forEach(function (lv) {
+    var masks = C.makeMasks(lv.size);
+    for (var seed = 100; seed < 120; seed++) {
+      var res = C.scramble(seed, lv.size, lv.k);
+      if (res.board === 0) allOk = false;
+      var seen = {};
+      var dup = false;
+      res.presses.forEach(function (i) { if (seen[i]) dup = true; seen[i] = true; });
+      if (dup || res.presses.length !== lv.k) distinctOk = false;
+      var b = res.board;
+      res.presses.forEach(function (i) { b ^= masks[i]; });
+      if (b !== 0) solvOk = false;
+    }
+  });
+  check('scramble never all-off (20 seeds × 3 levels)', allOk);
+  check('presses distinct and exactly K', distinctOk);
+  check('re-pressing the scramble solves it (solvability by construction)', solvOk);
+
+  // --- kernel-guard обход за Трудна: 100 seed-а ---
+  var guardOk = true;
+  for (var seed = 1; seed <= 100; seed++) {
+    if (C.scramble(seed, 5, 10).board === 0) guardOk = false;
+  }
+  check('kernel guard sweep (100 seeds, 5×5)', guardOk);
+
+  // --- isWin ---
+  check('isWin(0) true', C.isWin(0) === true);
+  check('isWin(nonzero) false', C.isWin(5) === false);
+
+  // --- serialize/deserialize round trip ---
+  var st = { seed: 7, board: 0b10101, moves: 3 };
+  var data = C.serialize(st, 123);
+  var restored = C.deserialize(data);
+  check('serialize round-trip',
+    restored.seed === 7 && restored.board === 0b10101 && restored.moves === 3 &&
+    data.elapsed === 123);
+  var threw = false;
+  try { C.deserialize({ board: 'x' }); } catch (e) { threw = true; }
+  check('deserialize rejects corrupt save', threw);
+
+  // --- стрес: скорост на генерирането ---
+  var t0 = Date.now();
+  for (var seed = 200; seed < 260; seed++) C.scramble(seed, 5, 10);
+  var dt = Date.now() - t0;
+  check('generation fast (<500 ms for 60 boards)', dt < 500, dt + ' ms');
+
+  // --- solve (независим GF(2) решател) ---
+  // 1) Валидно решение за всички scramble (решими) дъски — XOR проверката.
+  var solveOk = true;
+  levels.forEach(function (lv) {
+    var masks = C.makeMasks(lv.size);
+    for (var seed = 100; seed < 112; seed++) {
+      var s = C.scramble(seed, lv.size, lv.k);
+      var sol = C.solve(s.board, lv.size);
+      if (sol === null) { solveOk = false; break; }
+      var b = s.board;
+      sol.forEach(function (i) { b ^= masks[i]; });
+      if (b !== 0) { solveOk = false; break; }
+    }
+  });
+  check('solve дава валидно решение за решими дъски', solveOk);
+
+  // 2) Напълно гасена дъска → празно решение.
+  check('solve(all-off) = []', JSON.stringify(C.solve(0, 5)) === '[]');
+
+  // 3) Детерминизъм.
+  var sd = C.scramble(42, 5, 10);
+  check('solve е детерминистичен',
+    JSON.stringify(C.solve(sd.board, 5)) === JSON.stringify(C.solve(sd.board, 5)));
+
+  // 4) Разпознаване на нерешима дъска (строго, чрез Фредхолм).
+  //    Null-space на матрицата на натисканията = „тихи модели“. За 5×5 nullity=2.
+  var n5 = 25;
+  var masks5 = C.makeMasks(5);
+  var rows5 = masks5.slice();
+  var pivots5 = [], pr5 = 0;
+  for (var col5 = 0; col5 < n5 && pr5 < n5; col5++) {
+    var f5 = -1;
+    for (var r5 = pr5; r5 < n5; r5++) if ((rows5[r5] >> col5) & 1) { f5 = r5; break; }
+    if (f5 === -1) continue;
+    var t5 = rows5[pr5]; rows5[pr5] = rows5[f5]; rows5[f5] = t5;
+    for (var r2 = 0; r2 < n5; r2++) if (r2 !== pr5 && ((rows5[r2] >> col5) & 1)) rows5[r2] ^= rows5[pr5];
+    pivots5.push(col5); pr5++;
+  }
+  var pset5 = {};
+  pivots5.forEach(function (c) { pset5[c] = 1; });
+  var freeCols5 = [];
+  for (var c2 = 0; c2 < n5; c2++) if (!pset5[c2]) freeCols5.push(c2);
+  check('5×5 matrix nullity = 2', freeCols5.length === 2, 'nullity=' + freeCols5.length);
+  // Null-space вектор за първата свободна колона + проверка A·v=0 (тих модел).
+  var v5 = new Array(n5).fill(0);
+  v5[freeCols5[0]] = 1;
+  for (var idx5 = 0; idx5 < pivots5.length; idx5++) {
+    v5[pivots5[idx5]] = (rows5[idx5] >> freeCols5[0]) & 1;
+  }
+  var vQuiet5 = true;
+  for (var i5 = 0; i5 < n5; i5++) {
+    var acc5 = 0;
+    for (var j5 = 0; j5 < n5; j5++) if ((masks5[i5] >> j5) & 1) acc5 ^= v5[j5];
+    if (acc5 !== 0) vQuiet5 = false;
+  }
+  check('null-space вектор е тих модел (A·v=0)', vQuiet5);
+  // e_i (само лампа i) е нерешима точно когато v5[i]=1 (Фредхолм: <v,e_i>=v[i]=1).
+  var unsolvIdx5 = -1;
+  for (var i6 = 0; i6 < n5; i6++) if (v5[i6]) { unsolvIdx5 = i6; break; }
+  var bUnsol5 = 1 << unsolvIdx5;
+  check('e_i през тих модел е нерешима (solve → null)', C.solve(bUnsol5, 5) === null);
+  check('isSolvable(nereshima) = false', C.isSolvable(bUnsol5, 5) === false);
+
+  // Verdict first: the browser stage excerpt truncates long output from the top.
+  lines.unshift('verdict: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
+  var el = document.getElementById('results');
+  el.textContent = lines.join('\n');
+  el.className = failures === 0 ? 'ok' : 'fail';
+})();
+</script>
+</body>
+</html>

@@ -50,6 +50,11 @@
     mastermind: function (level, s) {
       var over = Math.max(0, (s.guesses || 0) - 4);
       return 150 - 10 * over - Math.floor((s.seconds || 0) / 30);
+    },
+    // Lights Out: база по ниво; наказание само за време (няма грешки).
+    lightsout: function (level, s) {
+      var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
+      return base - Math.floor((s.seconds || 0) / 20);
     }
   };
 
@@ -194,7 +199,8 @@
     memory: 'Памет и асоциации',
     takuzu: 'Такзу',
     minesweeper: 'Мини',
-    mastermind: 'Mastermind'
+    mastermind: 'Mastermind',
+    lightsout: 'Lights Out'
   };
 
   var toastEl = null;
@@ -390,10 +396,18 @@
 
   /**
    * Виква се САМО при пълно приключена (спечелена) игра.
-   * opts = { game, level, stats: {seconds?, mistakes?, moves?, guesses?} }
+   * opts = { game, level, stats: {seconds?, mistakes?, moves?, guesses?}, disqualified? }
    * Пресмята точките, проверява топ 5 и при попадение в топ 5 записва с име.
+   * При disqualified: true НЕ записва — само предупреждение (използвано е решение).
    */
   function winFlow(opts) {
+    // Ако е било използвано решението, резултатът няма право за класиране —
+    // няма смисъл да влизаш в топ 5, при положение че отговорът е подсказан.
+    if (opts && opts.disqualified) {
+      toast('Резултатът ти няма да бъде записан в класациите, ' +
+        'защото беше използвано решението.', 'warn');
+      return;
+    }
     var points = computePoints(opts.game, opts.level, opts.stats || {});
     if (points <= 0) {
       toast('Резултатът ти не донесе точки — опитай отново!', 'warn');
