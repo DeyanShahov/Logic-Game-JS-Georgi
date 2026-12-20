@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Mastermind — core test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1420; color: #e6eaf2; padding: 1rem; }
+  pre { white-space: pre-wrap; background: #171e2e; border: 1px solid #2a3347; border-radius: 8px; padding: 1rem; }
+  .ok { color: #7ee2a8; }
+  .fail { color: #ff8f8f; }
+</style>
+</head>
+<body>
+<h1>Mastermind — core test</h1>
+<pre id="results">running…</pre>
+<script src="mastermind-core.js"></script>
+<script>
+(function () {
+  var C = window.MastermindCore;
+  var lines = [];
+  var failures = 0;
+  function check(name, cond, extra) {
+    if (cond) lines.push('ok   ' + name);
+    else { failures++; lines.push('FAIL ' + name + (extra ? ' — ' + extra : '')); }
+  }
+
+  // --- formatTime ---
+  check('formatTime 0', C.formatTime(0) === '0:00');
+  check('formatTime 65', C.formatTime(65) === '1:05');
+  check('formatTime 599', C.formatTime(599) === '9:59');
+
+  // --- generateCode: shape, range, determinism ---
+  var code = C.generateCode(1234, 4, 6);
+  check('code length', code.length === 4);
+  check('code values in range', code.every(function (v) { return v >= 0 && v < 6; }));
+  var code2 = C.generateCode(1234, 4, 6);
+  check('deterministic by seed', code.join(',') === code2.join(','));
+  var code3 = C.generateCode(1235, 4, 6);
+  check('different seed differs', code.join(',') !== code3.join(','));
+  var wide = C.generateCode(77, 5, 8);
+  check('5x8 code shape', wide.length === 5 && wide.every(function (v) { return v >= 0 && v < 8; }));
+  // Repeats are allowed: with 4 slots over 3 colours some codes must repeat.
+  var seenRepeat = false;
+  for (var s = 0; s < 200 && !seenRepeat; s++) {
+    var g = C.generateCode(s, 4, 3);
+    seenRepeat = new Set(g).size < 4;
+  }
+  check('repeats possible (repeats allowed rule)', seenRepeat);
+
+  // --- scoreGuess against an independent greedy reference ---
+  // Reference: exact = matching positions; then greedily consume remaining
+  // code slots of the same colour for each remaining guess slot.
+  function refScore(code, guess) {
+    var exact = 0;
+    var remaining = code.slice();
+    var guessRest = [];
+    for (var i = 0; i < code.length; i++) {
+      if (guess[i] === code[i]) {
+        // Exact match consumes this code slot.
+        exact++;
+        remaining[i] = -2;
+      } else {
+        guessRest.push(i);
+      }
+    }
+    var colorOnly = 0;
+    guessRest.forEach(function (i) {
+      for (var j = 0; j < remaining.length; j++) {
+        if (remaining[j] === guess[i]) { remaining[j] = -2; colorOnly++; break; }
+      }
+    });
+    return { exact: exact, colorOnly: colorOnly };
+  }
+  // Exhaustive check for a small palette: all 3^4 codes vs all 3^4 guesses.
+  var mismatches = 0;
+  var pairs = 0;
+  for (var a = 0; a < 81; a++) {
+    var codeA = [(a / 27) | 0, ((a / 9) | 0) % 3, ((a / 3) | 0) % 3, a % 3];
+    for (var b = 0; b < 81; b++) {
+      var guessB = [(b / 27) | 0, ((b / 9) | 0) % 3, ((b / 3) | 0) % 3, b % 3];
+      var mine = C.scoreGuess(codeA, guessB);
+      var ref = refScore(codeA, guessB);
+      pairs++;
+      if (mine.exact !== ref.exact || mine.colorOnly !== ref.colorOnly) mismatches++;
+    }
+  }
+  check('scoreGuess matches reference on all 6561 pairs', mismatches === 0, mismatches + ' mismatches of ' + pairs);
+
+  // --- scoreGuess invariants ---
+  var perfect = C.scoreGuess(code, code);
+  check('perfect guess: exact=n, colorOnly=0', perfect.exact === 4 && perfect.colorOnly === 0);
+  var code4 = C.generateCode(9, 4, 6);
+  var anyScore = C.scoreGuess(code4, [5, 5, 5, 5]);
+  check('pegs never exceed n', anyScore.exact + anyScore.colorOnly <= 4);
+  check('isWin on perfect', C.isWin(code4, code4) === true);
+  check('isWin on wrong', C.isWin(code4, [0, 0, 0, 0]) === (code4.join(',') === '0,0,0,0'));
+
+  // --- serialize/deserialize round trip ---
+  var st = { seed: 424242, level: 'medium', positions: 4, colors: 8, guesses: [[0, 1, 2, 3], [4, 5, 6, 7]] };
+  var data = C.serialize(st, 91);
+  var back = C.deserialize(data);
+  check('round trip seed/level/dims', back.seed === st.seed && back.level === st.level &&
+    back.positions === 4 && back.colors === 8);
+  check('round trip guesses', back.guesses.join('|') === st.guesses.join('|'));
+  check('round trip code regenerable', C.generateCode(back.seed, back.positions, back.colors).join(',') ===
+    C.generateCode(st.seed, st.positions, st.colors).join(','));
+
+  // --- stress: all three levels generate valid codes fast ---
+  var levels = [
+    { n: 4, c: 6, label: 'easy' },
+    { n: 4, c: 8, label: 'medium' },
+    { n: 5, c: 8, label: 'hard' },
+  ];
+  var t0 = Date.now();
+  levels.forEach(function (lv) {
+    for (var s = 0; s < 40; s++) {
+      var g = C.generateCode(s * 7919 + lv.c, lv.n, lv.c);
+      check(lv.label + ' seed' + s + ' valid', g.length === lv.n &&
+        g.every(function (v) { return v >= 0 && v < lv.c; }));
+    }
+  });
+  var dt = Date.now() - t0;
+  check('generation fast enough (<1000 ms)', dt < 1000, dt + ' ms');
+
+  // Verdict first: the browser stage excerpt truncates long output from the top.
+  lines.unshift('verdict: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
+  var el = document.getElementById('results');
+  el.textContent = lines.join('\n');
+  el.className = failures === 0 ? 'ok' : 'fail';
+})();
+</script>
+</body>
+</html>

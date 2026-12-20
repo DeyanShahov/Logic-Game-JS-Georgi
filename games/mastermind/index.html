@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mastermind („Пръцъкът") — Логически игри</title>
+  <script src="../../assets/js/theme.js"></script>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/mastermind.css">
+</head>
+<body>
+  <header class="game-toolbar">
+    <div class="game-toolbar__row">
+      <a class="btn btn--ghost" href="../../index.html">&larr; Платформата</a>
+      <h1 class="game-toolbar__title">Mastermind</h1>
+      <button id="btn-theme" class="btn btn--ghost btn--sm"
+              type="button" aria-pressed="false" aria-label="Смени на тъмна тема">🌙</button>
+    </div>
+    <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
+      <button id="btn-new" class="btn btn--primary" type="button">Нова игра</button>
+      <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
+    </div>
+  </header>
+
+  <main class="mm-layout">
+    <!-- Таблото: текущ опит, палитра, история -->
+    <section class="panel" aria-labelledby="h-board">
+      <div class="panel__head">
+        <h2 id="h-board">Кодът <span id="level-badge" class="badge badge--soon">—</span></h2>
+        <div class="mm-hud" role="status" aria-live="polite">
+          <span class="timer-chip" id="hud-guesses" aria-label="Направени опити">🎯 —</span>
+          <span class="timer-chip" id="hud-time" aria-label="Изтекло време">⏱ 0:00</span>
+        </div>
+      </div>
+      <p id="status-line" class="panel__hint">Избери ниво.</p>
+
+      <!-- Текущ опит: позиционни слотове -->
+      <div id="guess-row" class="mm-row" role="group" aria-label="Текущ опит"></div>
+
+      <!-- Палитра с цветовете (номер + цвят за достъпност) -->
+      <div id="palette" class="mm-palette" role="group" aria-label="Палитра с цветове"></div>
+
+      <div class="mm-actions">
+        <button id="btn-check" class="btn btn--primary" type="button" disabled>Проверка</button>
+        <button id="btn-clear" class="btn btn--secondary" type="button">Изчисти</button>
+      </div>
+
+      <!-- История на опитите (най-нови отгоре) -->
+      <h3 class="mm-history-title">История на опитите</h3>
+      <div class="mm-scroll">
+        <ol id="history" class="mm-history" aria-label="История на опитите"></ol>
+      </div>
+    </section>
+
+    <!-- Правила и статут -->
+    <section class="panel" aria-labelledby="h-help">
+      <div class="panel__head">
+        <h2 id="h-help">Как се играе</h2>
+      </div>
+      <p class="panel__hint">Скрита комбинация от цветове. Натисни позиция,
+        после цвят от палитрата и натисни „Проверка". Пълният маркер 🟤 означава
+        „правилен цвят на правилна позиция", а празният ⚪ — „правилен цвят, но
+        на друга позиция". Повторенията в кода са възможни. Натисни пълна позиция,
+        за да я смениш; „Изчисти" изчиства реда.</p>
+      <dl class="stats">
+        <dt>Ниво</dt><dd id="stat-level">—</dd>
+        <dt>Позиции</dt><dd id="stat-positions">—</dd>
+        <dt>Опити</dt><dd id="stat-guesses">0</dd>
+        <dt>Време</dt><dd id="stat-time">0:00</dd>
+      </dl>
+      <p class="panel__hint">Клавиатура: стрелки — избор на позиция,
+        цифри 1–8 — цвят, Enter — проверка, Backspace — изчистване.</p>
+    </section>
+  </main>
+
+  <!-- Оуърлей за победа -->
+  <div id="end-overlay" class="win-overlay" hidden>
+    <div class="win-card" role="alertdialog" aria-labelledby="end-title" aria-describedby="end-summary">
+      <h2 id="end-title" class="modal__title">Решено! 🎉</h2>
+      <p id="end-summary" class="modal__desc"></p>
+      <div class="modal__actions">
+        <button id="btn-end-again" class="btn btn--primary" type="button">Нова игра</button>
+        <button id="btn-end-choose" class="btn btn--secondary" type="button">Избор на ниво</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал за избор на ниво -->
+  <dialog id="level-modal" aria-labelledby="modal-title">
+    <form id="level-form">
+      <h2 id="modal-title" class="modal__title">Нова игра</h2>
+      <p class="modal__desc">Избери ниво: позиции и цветови палитра.
+        Колкото повече цветове и позиции, толкова по-трудно угаждане.</p>
+      <fieldset class="pill-group">
+        <legend>Ниво</legend>
+        <label class="pill"><input type="radio" name="level" value="easy"><span>Лесна 4×6</span></label>
+        <label class="pill"><input type="radio" name="level" value="medium" checked><span>Средна 4×8</span></label>
+        <label class="pill"><input type="radio" name="level" value="hard"><span>Трудна 5×8</span></label>
+      </fieldset>
+      <div class="modal__actions">
+        <button type="button" id="picker-start" class="btn btn--primary">Започни</button>
+        <button type="button" id="picker-cancel" class="btn btn--secondary">Отказ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="mastermind-core.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
