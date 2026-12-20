@@ -9,6 +9,7 @@ var solutionMatrix = []; // Празен масив за бъдещата таб
 var tableLetterWithDigitsMatrix = [] // Празен масив за състоянието на клетките маркирани ли са или не
 var multiplicationWon = false; // защита от двойно стартиране на класирането
 var gameStartMs = null;      // старт на игровия час (за точките, Фаза 10)
+var solutionUsed = false;    // ако е гледано решението — резултатът не се записва
 
 // --- Стартови параметри чрез in-page модал (замества native prompt диалозите) ---
 var pendingParamsCallback = null;
@@ -53,6 +54,7 @@ function startNewGame(firstLength, secondLength) {
   solutionMatrix = [];
   tableLetterWithDigitsMatrix = [];
   solutionButtonFase = true;
+  solutionUsed = false; // нова задача — отново има право за класиране
   multiplicationWon = false;
   gameStartMs = Date.now();
   var winOverlay = document.getElementById('win-overlay');
@@ -431,7 +433,8 @@ function onMultiplicationWin() {
     window.LGLeaderboard.winFlow({
       game: 'multiplication',
       level: String(totalDigits),
-      stats: { seconds: elapsedSeconds }
+      stats: { seconds: elapsedSeconds },
+      disqualified: solutionUsed
     });
   }
 }
@@ -492,6 +495,24 @@ function reloadGame(){
 }
 
 function showSolution(){
+  // Първо натискане на бутона за решение → предупреждение + трайна забрана за запис.
+  if (!solutionUsed) {
+    solutionUsed = true;
+    if (window.LGLeaderboard) {
+      window.LGLeaderboard.toast(
+        'Внимание: използва решението — резултатът ти няма да бъде записан в класациите.',
+        'warn');
+    }
+    // Ако има запазена игра, актуализирай забраната в нея, за да важи и след зареждане.
+    try {
+      var existing = localStorage.getItem('multiplication-save');
+      if (existing) {
+        var saveData = JSON.parse(existing);
+        saveData.solutionUsed = true;
+        localStorage.setItem('multiplication-save', JSON.stringify(saveData));
+      }
+    } catch (e) { /* повреден запис — играта продължава нормално */ }
+  }
   var table = document.getElementById('table-task'); // Идентификация на елемента, която искаме да изтрием
   deleteElements(table);
 
@@ -584,7 +605,8 @@ function saveGame(){
     digitsMatrix : digitsMatrix,
     solutionButtonFase : solutionButtonFase,
     solutionMatrix : solutionMatrix,
-    tableLetterWithDigitsMatrix : tableLetterWithDigitsMatrix
+    tableLetterWithDigitsMatrix : tableLetterWithDigitsMatrix,
+    solutionUsed : solutionUsed
   };
 
   // Преобразуване на масива в JSON
@@ -624,6 +646,7 @@ function loadGame(){
     solutionButtonFase = gameData.solutionButtonFase;
     solutionMatrix = gameData.solutionMatrix;
     tableLetterWithDigitsMatrix = gameData.tableLetterWithDigitsMatrix;
+    solutionUsed = !!gameData.solutionUsed; // старите записи нямат полето → false
 
     // Премахване на старата визуализация
     deleteAllTables()

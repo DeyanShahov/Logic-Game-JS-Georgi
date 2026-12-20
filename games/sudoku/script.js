@@ -15,6 +15,7 @@ let selected = null;    // {r, c} или null
 let notesMode = false;
 let won = false;
 let solutionMode = false; // показва решението вместо текущата игра (само за преглед)
+let solutionUsed = false; // ако е гледано решението — резултатът не се записва
 let undoStack = [];
 let saveTimer = null;
 let elapsed = 0;        // изтекли секунди (за класирането, Фаза 10)
@@ -179,7 +180,8 @@ function onWin() {
     window.LGLeaderboard.winFlow({
       game: 'sudoku',
       level: level,
-      stats: { seconds: elapsed, mistakes: mistakes }
+      stats: { seconds: elapsed, mistakes: mistakes },
+      disqualified: solutionUsed
     });
   }
 }
@@ -246,6 +248,16 @@ function setSolutionMode(on) {
     setStatus('Първо започни игра, за да покажеш решението.');
     return;
   }
+  // Първо гледане на решението → предупреждение + трайна забрана за запис.
+  if (on && !solutionUsed) {
+    solutionUsed = true;
+    if (window.LGLeaderboard) {
+      window.LGLeaderboard.toast(
+        'Внимание: използва решението — резултатът ти няма да бъде записан в класациите.',
+        'warn');
+    }
+    saveNow();      // незабавен запис — solutionUsed да оцелее и след презареждане
+  }
   solutionMode = on;
   if (on) selected = null;
 
@@ -269,7 +281,7 @@ btnSolution.addEventListener('click', () => setSolutionMode(!solutionMode));
 // --- Запазване / възстановяване ---
 
 function serialize() {
-  return JSON.stringify({ level, puzzle, solution, board, notes, mistakes, won, elapsed });
+  return JSON.stringify({ level, puzzle, solution, board, notes, mistakes, won, elapsed, solutionUsed });
 }
 
 function saveNow() {
@@ -291,6 +303,7 @@ function applySave(data) {
   mistakes = data.mistakes || 0;
   won = !!data.won;
   elapsed = data.elapsed || 0;
+  solutionUsed = !!data.solutionUsed;
   selected = null;
   undoStack = [];
   updateLevelBadge();
@@ -325,6 +338,7 @@ function startNewGame(chosenLevel) {
     selected = null;
     undoStack = [];
     won = false;
+    solutionUsed = false; // нов пъзел — отново има право за класиране
     elapsed = 0;
     winOverlay.hidden = true;
     updateLevelBadge();
