@@ -40,6 +40,34 @@ let cellButtons = [];     // cellButtons[r][c] — <button> element
 let saveTimer = null;
 let longPressTimer = null;
 let longPressFired = false;
+let elapsed = 0;          // изтекли секунди (за класирането, Фаза 10)
+let timerId = null;
+
+// --- Таймер (нужен за формулата за точки; лек counter без ограничение) ---
+
+function formatTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function renderTime() {
+  const el = document.getElementById('hud-time');
+  if (el) el.textContent = '⏱ ' + formatTime(elapsed);
+}
+
+function stopTimer() {
+  if (timerId !== null) { clearInterval(timerId); timerId = null; }
+}
+
+function startTimer() {
+  stopTimer();
+  renderTime();
+  timerId = setInterval(() => {
+    elapsed++;
+    renderTime();
+  }, 1000);
+}
 
 function setStatus(message) {
   statusEl.textContent = message;
@@ -251,6 +279,7 @@ function renderWinArt() {
 
 function onWin() {
   renderWinArt();
+  stopTimer();
   winSummary.textContent =
     `Картинка: ${puzzle.name} · Ниво: ${LEVEL_LABELS[level]} · Грешки: ${mistakes}`;
   winOverlay.hidden = false;
@@ -258,6 +287,14 @@ function onWin() {
   // Запаметената игра е приключена — махаме записът.
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* играта продължава */ }
   setStatus('Поздравления! Пъзълът е решен.');
+  // Класиране: точки само при спечелена игра (Фаза 10).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.winFlow({
+      game: 'nonogram',
+      level: level,
+      stats: { seconds: elapsed, mistakes: mistakes }
+    });
+  }
 }
 
 btnWinNext.addEventListener('click', () => {
@@ -282,6 +319,7 @@ function startPuzzle(chosenLevel, index) {
   solution = NonogramCore.toNumbers(puzzle.grid);
   marks = Array.from({ length: size }, () => new Array(size).fill(0));
   mistakes = 0;
+  elapsed = 0;
   xMode = false;
   btnXMode.setAttribute('aria-pressed', 'false');
   btnXMode.classList.remove('btn--primary');
@@ -294,6 +332,7 @@ function startPuzzle(chosenLevel, index) {
   badgeEl.textContent = `Пъзъл ${index + 1}/${list.length} · ${LEVEL_LABELS[level]}`;
   badgeEl.className = 'badge badge--live';
   setStatus(`Ниво: ${LEVEL_LABELS[level]}. Запълни силуета по подсказките.`);
+  startTimer();
   saveNow();
 }
 
@@ -338,7 +377,7 @@ btnNew.addEventListener('click', openModal);
 function serialize() {
   const flat = [];
   for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) flat.push(marks[r][c]);
-  return JSON.stringify({ puzzleId: puzzle.id, level, marks: flat, mistakes });
+  return JSON.stringify({ puzzleId: puzzle.id, level, marks: flat, mistakes, elapsed });
 }
 
 function saveNow() {
@@ -363,6 +402,7 @@ function applySave(data) {
     for (let c = 0; c < size; c++) marks[r][c] = data.marks[r * size + c] || 0;
   }
   mistakes = data.mistakes || 0;
+  elapsed = data.elapsed || 0;
   render();
   setStatus(`Пъзълът е зареден. Ниво: ${LEVEL_LABELS[level]}.`);
 }
@@ -384,6 +424,19 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --- Старт ---
+
+// Табло с най-добри резултати (🏆 Топ 5).
+if (window.LGLeaderboard) {
+  window.LGLeaderboard.attachTop5Button(document.getElementById('btn-top5'), {
+    game: 'nonogram',
+    getLevel: function () { return level; },
+    levels: [
+      { value: 'easy', label: 'Лесна 5×5' },
+      { value: 'medium', label: 'Средна 10×10' },
+      { value: 'hard', label: 'Трудна 15×15' }
+    ]
+  });
+}
 
 (function init() {
   let saved = null;

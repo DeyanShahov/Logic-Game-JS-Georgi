@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="../../assets/css/game.css">
   <link rel="stylesheet" href="../../assets/css/sudoku.css?v=2">
+  <link rel="stylesheet" href="../../assets/css/leaderboard.css">
 </head>
 <body>
   <header class="game-toolbar">
@@ -23,6 +24,7 @@
       <button id="btn-undo" class="btn btn--secondary" type="button">Отмяна</button>
       <button id="btn-notes" class="btn btn--secondary" type="button" aria-pressed="false">Молив</button>
       <button id="btn-solution" class="btn btn--secondary" type="button" aria-pressed="false">Решение</button>
+      <button id="btn-top5" class="btn btn--ghost" type="button" aria-label="Табло с най-добри резултати">🏆 Топ 5</button>
     </div>
   </header>
 
@@ -31,6 +33,7 @@
     <section class="panel" aria-labelledby="h-board">
       <div class="panel__head">
         <h2 id="h-board">Дъска <span id="level-badge" class="badge badge--soon">—</span></h2>
+        <span id="hud-time" class="timer-chip" role="timer" aria-label="Изтекло време">⏱ 0:00</span>
         <p id="status-line" class="panel__hint" role="status" aria-live="polite">Избери ниво и започни.</p>
       </div>
       <div class="board-scroll">
@@ -78,6 +81,8 @@
     </form>
   </dialog>
 
+  <script src="../../assets/js/firebase-config.js"></script>
+  <script src="../../assets/js/leaderboard.js"></script>
   <script src="sudoku-core.js"></script>
   <script src="script.js"></script>
 </body>

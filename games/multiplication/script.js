@@ -1,4 +1,4 @@
-﻿var firstParameter, secondParameter, result;
+var firstParameter, secondParameter, result;
 var secondMassive = []; // Втория множител представен като масив
 var letterToDigit = {}; // Списък с записани Букви към Цифри 
 var usedLetters = ''; // Текст с използваните букви  
@@ -7,6 +7,8 @@ var digitsMatrix = []; // Празен масив за бъдещата табл
 var solutionButtonFase = true; // Текущо състояние на бутона за резултат
 var solutionMatrix = []; // Празен масив за бъдещата таблица за въвеждане на евентуални отговори
 var tableLetterWithDigitsMatrix = [] // Празен масив за състоянието на клетките маркирани ли са или не
+var multiplicationWon = false; // защита от двойно стартиране на класирането
+var gameStartMs = null;      // старт на игровия час (за точките, Фаза 10)
 
 // --- Стартови параметри чрез in-page модал (замества native prompt диалозите) ---
 var pendingParamsCallback = null;
@@ -51,6 +53,10 @@ function startNewGame(firstLength, secondLength) {
   solutionMatrix = [];
   tableLetterWithDigitsMatrix = [];
   solutionButtonFase = true;
+  multiplicationWon = false;
+  gameStartMs = Date.now();
+  var winOverlay = document.getElementById('win-overlay');
+  if (winOverlay) winOverlay.hidden = true;
 
   applyParameters(firstLength, secondLength);
   deleteAllTables();
@@ -379,10 +385,55 @@ function createInputField(cell, game) {
       var value = input.value.slice(0, 1);
       input.value = value;
       solutionMatrix[cell.dataset.row][cell.dataset.coll] = value;
+      checkMultiplicationWin();
     }
   });
 
   cell.appendChild(input);
+}
+
+
+// Проверка за пълно решение: всяка буквена клетка е попълнена и съвпада
+// с верната цифра от digitsMatrix. Виква се само при победа → класиране.
+function checkMultiplicationWin() {
+  if (multiplicationWon || !letterMatrix.length) return;
+  for (var r = 0; r < letterMatrix.length; r++) {
+    for (var c = 0; c < letterMatrix[r].length; c++) {
+      if (!/[a-zA-Z]/.test(letterMatrix[r][c])) continue;
+      var given = solutionMatrix[r] ? solutionMatrix[r][c] : undefined;
+      var correct = digitsMatrix[r] ? digitsMatrix[r][c] : undefined;
+      if (given === undefined || given === null || given === '') return;
+      if (String(given) !== String(correct)) return;
+    }
+  }
+  onMultiplicationWin();
+}
+
+function onMultiplicationWin() {
+  multiplicationWon = true;
+  if (timerFrameId !== null) {
+    cancelAnimationFrame(timerFrameId);
+    timerFrameId = null;
+  }
+  var elapsedSeconds = gameStartMs
+    ? Math.max(0, Math.floor((Date.now() - gameStartMs) / 1000))
+    : 0;
+  var totalDigits = firstParameter.toString().length + secondParameter.toString().length;
+  var winOverlay = document.getElementById('win-overlay');
+  var winSummary = document.getElementById('win-summary');
+  if (winSummary) {
+    winSummary.textContent = 'Умножение с ' + totalDigits + ' цифри общо · Време: ' +
+      Math.floor(elapsedSeconds / 60) + ':' + String(elapsedSeconds % 60).padStart(2, '0');
+  }
+  if (winOverlay) winOverlay.hidden = false;
+  // Класиране: точки само при спечелена игра (Фаза 10).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.winFlow({
+      game: 'multiplication',
+      level: String(totalDigits),
+      stats: { seconds: elapsedSeconds }
+    });
+  }
 }
 
 
@@ -598,6 +649,23 @@ document.getElementById('btn-load').addEventListener('click', loadGame);
 document.getElementById('btn-list').addEventListener('click', showList);
 document.getElementById('btn-clear').addEventListener('click', clearTable);
 document.getElementById('btn-run').addEventListener('click', executeCommand);
+document.getElementById('btn-win-new').addEventListener('click', reloadGame);
+
+// Табло с най-добри резултати (🏆 Топ 5). Нивото е броят цифри на множителите.
+if (window.LGLeaderboard) {
+  var multLevels = [];
+  for (var d = 2; d <= 12; d++) {
+    multLevels.push({ value: String(d), label: d + ' цифри' });
+  }
+  window.LGLeaderboard.attachTop5Button(document.getElementById('btn-top5'), {
+    game: 'multiplication',
+    getLevel: function () {
+      if (isNaN(firstParameter) || isNaN(secondParameter)) return '6';
+      return String(firstParameter.toString().length + secondParameter.toString().length);
+    },
+    levels: multLevels
+  });
+}
 
 // --- Модал за стартови параметри: потвърждение, отказ и Esc ---
 document.getElementById('params-form').addEventListener('submit', function () {

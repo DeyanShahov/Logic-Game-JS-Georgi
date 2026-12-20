@@ -240,6 +240,16 @@
       ' · Ходове: ' + moves + ' · Време: ' + C.formatTime(elapsed);
     winOverlay.hidden = false;
     setStatus('Поздравления! Пъзълът е решен.');
+    // Класиране: точки само при спечелена игра (Фаза 10).
+    // stats.moves е броят ходове над минимума (moves − брой двойки).
+    if (window.LGLeaderboard) {
+      var extraMoves = Math.max(0, moves - puzzle.pairs.length);
+      window.LGLeaderboard.winFlow({
+        game: 'memory',
+        level: level,
+        stats: { seconds: elapsed, moves: extraMoves }
+      });
+    }
   }
 
   // --- Restore ---
@@ -332,6 +342,19 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') saveNow();
   });
+
+  // Табло с най-добри резултати (🏆 Топ 5).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.attachTop5Button(document.getElementById('btn-top5'), {
+      game: 'memory',
+      getLevel: function () { return level || 'medium'; },
+      levels: [
+        { value: 'easy', label: 'Лесна 6 двойки' },
+        { value: 'medium', label: 'Средна 10 двойки' },
+        { value: 'hard', label: 'Трудна 14 двойки' }
+      ]
+    });
+  }
 
   // Test hook for browser-stage bundles; the UI itself never uses it.
   window.MemoryGame = {

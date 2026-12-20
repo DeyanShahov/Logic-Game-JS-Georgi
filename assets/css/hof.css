@@ -1,0 +1,201 @@
+/* ==========================================================================
+   hof.css — „Залата на славата“ панел на началната страница
+   Показва водещите постижения по всяка игра. Използва само токените от
+   base.css, така че тъмната/светлата тема да работят автоматично.
+   ========================================================================== */
+
+.hof {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hof__inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 1.75rem;
+}
+
+/* --- Заглавен ред --- */
+
+.hof__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.hof__title {
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+
+.hof__sub {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+/* Бутонът „Виж всички“ — вдясно в заглавния ред; на тясен екран пада под
+   заглавието (flex-wrap), така че остава лесно достъпен с пръст. */
+.hof__all {
+  margin-left: auto;
+  align-self: center;
+  white-space: nowrap;
+}
+
+/* --- Мрежа от записи --- */
+
+.hof__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.6rem;
+}
+
+.hof__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'rank who points'
+    'rank game date';
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  padding: 0.65rem 0.9rem;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.hof__item:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-accent);
+}
+
+/* Позиция в класацията на играта (#1, #2 …) */
+.hof__rank {
+  grid-area: rank;
+  min-width: 2.4rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-surface-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Златен акцент за лидерите на играта (#1–#3) */
+.hof__rank--top {
+  background: linear-gradient(135deg, #b8860b, #ffd700);
+  color: #1c2333;
+  border: none;
+}
+
+.hof__who {
+  grid-area: who;
+  min-width: 0; /* да се съкращава името с ellipsis вместо да чупи мрежата */
+}
+
+.hof__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.hof__game {
+  grid-area: game;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hof__points {
+  grid-area: points;
+  justify-self: end;
+  color: var(--color-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hof__date {
+  grid-area: date;
+  justify-self: end;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* --- Състояния: зареждане / празно / грешка --- */
+
+.hof__status {
+  margin: 0;
+  padding: 0.75rem 0.25rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* --- Адаптив: на тясен екран датата се маха от реда, остава essential-ът --- */
+
+@media (max-width: 480px) {
+  .hof__item {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'rank who points'
+      'rank game game';
+  }
+
+  .hof__date {
+    display: none;
+  }
+}
+
+/* Респект към prefers-reduced-motion: премахваме hover-прехода */
+@media (prefers-reduced-motion: reduce) {
+  .hof__item {
+    transition: none;
+  }
+}
+
+/* --- Пълен списък: диалог „Виж всички“ ---
+   Обвивката (.lg-dialog) и редовете (.lg-top5-*) идват от leaderboard.css;
+   тук са само секциите по позиция и редът с играта под името. */
+
+.hof-dialog {
+  width: min(92vw, 560px);
+}
+
+.hof-dialog__section {
+  margin-top: 1rem;
+}
+
+.hof-dialog__section:first-child {
+  margin-top: 0;
+}
+
+.hof-dialog__section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+/* Иконата и името на играта — втор ред под името на играча */
+.lg-top5-name .lg-top5-game {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}

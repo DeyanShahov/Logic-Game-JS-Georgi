@@ -44,6 +44,7 @@
   var btnContinue = document.getElementById('btn-continue');
   var btnStart = document.getElementById('picker-start');
   var btnCancel = document.getElementById('picker-cancel');
+  var btnTop5 = document.getElementById('btn-top5');
 
   var C = window.MastermindCore;
 
@@ -374,6 +375,14 @@
     refreshHud();
     setMessage('Кодът е разгадан!');
     endOverlay.hidden = false;
+    // Класиране: точки само при спечелена игра (Фаза 10).
+    if (window.LGLeaderboard) {
+      window.LGLeaderboard.winFlow({
+        game: 'mastermind',
+        level: level,
+        stats: { seconds: elapsed, guesses: state.guesses.length }
+      });
+    }
   }
 
   // --- Стартиране и възстановяване ---
@@ -461,6 +470,19 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') saveNow();
   });
+
+  // Табло с най-добри резултати (🏆 Топ 5).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.attachTop5Button(btnTop5, {
+      game: 'mastermind',
+      getLevel: function () { return level; },
+      levels: [
+        { value: 'easy', label: 'Лесна 4×6' },
+        { value: 'medium', label: 'Средна 4×8' },
+        { value: 'hard', label: 'Трудна 5×8' }
+      ]
+    });
+  }
 
   // Тестов хук за browser сцената (seed-вани състояния).
   window.MastermindGame = {

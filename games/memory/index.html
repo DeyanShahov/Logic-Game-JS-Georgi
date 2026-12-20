@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="../../assets/css/game.css">
   <link rel="stylesheet" href="../../assets/css/memory.css">
+  <link rel="stylesheet" href="../../assets/css/leaderboard.css">
 </head>
 <body>
   <header class="game-toolbar">
@@ -20,6 +21,7 @@
     <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
       <button id="btn-new" class="btn btn--primary" type="button">Нов пъзъл</button>
       <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
+      <button id="btn-top5" class="btn btn--ghost" type="button" aria-label="Табло с най-добри резултати">🏆 Топ 5</button>
     </div>
   </header>
 
@@ -90,6 +92,8 @@
     </form>
   </dialog>
 
+  <script src="../../assets/js/firebase-config.js"></script>
+  <script src="../../assets/js/leaderboard.js"></script>
   <script src="puzzles.js"></script>
   <script src="memory-core.js"></script>
   <script src="script.js"></script>

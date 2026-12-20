@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="../../assets/css/game.css">
   <link rel="stylesheet" href="../../assets/css/minesweeper.css">
+  <link rel="stylesheet" href="../../assets/css/leaderboard.css">
 </head>
 <body>
   <header class="game-toolbar">
@@ -22,6 +23,7 @@
       <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
       <button id="btn-flagmode" class="btn btn--secondary" type="button"
               aria-pressed="false">🚩 Режим флаг</button>
+      <button id="btn-top5" class="btn btn--ghost" type="button" aria-label="Табло с най-добри резултати">🏆 Топ 5</button>
     </div>
   </header>
 
@@ -93,6 +95,8 @@
     </form>
   </dialog>
 
+  <script src="../../assets/js/firebase-config.js"></script>
+  <script src="../../assets/js/leaderboard.js"></script>
   <script src="minesweeper-core.js"></script>
   <script src="script.js"></script>
 </body>

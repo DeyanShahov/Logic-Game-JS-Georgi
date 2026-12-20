@@ -6,6 +6,8 @@
   <title>Логически игри — платформа</title>
   <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/leaderboard.css">
+  <link rel="stylesheet" href="assets/css/hof.css">
 </head>
 <body>
   <header class="site-header">
@@ -16,6 +18,22 @@
       <p class="site-tagline">Избери си предизвикателство от картите по-долу и започни да мислиш.</p>
     </div>
   </header>
+
+  <!-- „Залата на славата“: кратък изглед = последните 5 първи места;
+       „Виж всички“ (или допир до панела) отваря пълната класация 1–5 по игра.
+       Обновява се при всяко зареждане и при връщане от игра (вид home.js). -->
+  <section class="hof" id="hof-section" aria-labelledby="hof-title">
+    <div class="hof__inner">
+      <div class="hof__head">
+        <h2 id="hof-title" class="hof__title">🏆 Залата на славата</h2>
+        <p class="hof__sub">Последните първи места · най-скоро постигнати отгоре</p>
+        <button id="hof-all" class="btn btn--ghost btn--sm hof__all" type="button">🏆 Виж всички</button>
+      </div>
+      <div id="hof-body" role="status" aria-live="polite">
+        <p class="hof__status">Зарежда се…</p>
+      </div>
+    </div>
+  </section>
 
   <main class="container">
     <h2 class="visually-hidden">Налични игри</h2>
@@ -82,5 +100,9 @@
   <footer class="site-footer">
     <p>Платформа за логически игри · vanilla HTML/CSS/JS</p>
   </footer>
+
+  <script src="assets/js/firebase-config.js"></script>
+  <script src="assets/js/leaderboard.js"></script>
+  <script src="assets/js/home.js"></script>
 </body>
 </html>

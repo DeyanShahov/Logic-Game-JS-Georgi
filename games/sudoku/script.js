@@ -17,6 +17,8 @@ let won = false;
 let solutionMode = false; // показва решението вместо текущата игра (само за преглед)
 let undoStack = [];
 let saveTimer = null;
+let elapsed = 0;        // изтекли секунди (за класирането, Фаза 10)
+let timerId = null;
 
 const boardEl = document.getElementById('board');
 const padEl = document.getElementById('pad');
@@ -34,11 +36,38 @@ const btnWinNew = document.getElementById('btn-win-new');
 const levelModal = document.getElementById('level-modal');
 const levelForm = document.getElementById('level-form');
 const levelCancel = document.getElementById('level-cancel');
+const hudTime = document.getElementById('hud-time');
+const btnTop5 = document.getElementById('btn-top5');
 
 const cellButtons = [];
 
 function setStatus(message) {
   statusEl.textContent = message;
+}
+
+// --- Таймер (нужен за формулата за точки; лек counter без ограничение) ---
+
+function formatTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function renderTime() {
+  hudTime.textContent = '⏱ ' + formatTime(elapsed);
+}
+
+function stopTimer() {
+  if (timerId !== null) { clearInterval(timerId); timerId = null; }
+}
+
+function startTimer() {
+  stopTimer();
+  renderTime();
+  timerId = setInterval(() => {
+    elapsed++;
+    renderTime();
+  }, 1000);
 }
 
 function buildBoard() {
@@ -139,11 +168,20 @@ function checkWin() {
 
 function onWin() {
   won = true;
+  stopTimer();
   winSummary.textContent =
     `Ниво: ${LEVEL_LABELS[level]} · Грешки: ${mistakes}`;
   winOverlay.hidden = false;
   btnWinNew.focus();
   scheduleSave();
+  // Класиране: точки само при спечелена игра (Фаза 10).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.winFlow({
+      game: 'sudoku',
+      level: level,
+      stats: { seconds: elapsed, mistakes: mistakes }
+    });
+  }
 }
 
 function render() {
@@ -231,7 +269,7 @@ btnSolution.addEventListener('click', () => setSolutionMode(!solutionMode));
 // --- Запазване / възстановяване ---
 
 function serialize() {
-  return JSON.stringify({ level, puzzle, solution, board, notes, mistakes, won });
+  return JSON.stringify({ level, puzzle, solution, board, notes, mistakes, won, elapsed });
 }
 
 function saveNow() {
@@ -252,13 +290,17 @@ function applySave(data) {
   notes = data.notes;
   mistakes = data.mistakes || 0;
   won = !!data.won;
+  elapsed = data.elapsed || 0;
   selected = null;
   undoStack = [];
   updateLevelBadge();
   render();
   winOverlay.hidden = !won;
   if (won) {
+    stopTimer();
     winSummary.textContent = `Ниво: ${LEVEL_LABELS[level]} · Грешки: ${mistakes}`;
+  } else {
+    startTimer();
   }
   setStatus(`Играта е заредена. Ниво: ${LEVEL_LABELS[level]}.`);
 }
@@ -283,9 +325,11 @@ function startNewGame(chosenLevel) {
     selected = null;
     undoStack = [];
     won = false;
+    elapsed = 0;
     winOverlay.hidden = true;
     updateLevelBadge();
     render();
+    startTimer();
     setStatus(`Ниво: ${LEVEL_LABELS[level]} — дъската е готова.`);
     saveNow();
   }, 30);
@@ -366,6 +410,19 @@ document.addEventListener('visibilitychange', () => {
 
 buildBoard();
 buildPad();
+
+// Табло с най-добри резултати (🏆 Топ 5).
+if (window.LGLeaderboard) {
+  window.LGLeaderboard.attachTop5Button(btnTop5, {
+    game: 'sudoku',
+    getLevel: function () { return level; },
+    levels: [
+      { value: 'easy', label: 'Лесна' },
+      { value: 'medium', label: 'Средна' },
+      { value: 'hard', label: 'Трудна' }
+    ]
+  });
+}
 
 (function init() {
   let saved = null;

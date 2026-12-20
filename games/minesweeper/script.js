@@ -307,6 +307,14 @@
       'Ниво: ' + LEVELS[level].name + ' · ' + game.cols + '×' + game.rows +
       ' · Време: ' + C.formatTime(elapsed));
     setMessage('Картата е прочистена!');
+    // Класиране: точки само при спечелена игра (Фаза 10); загубата не дава нищо.
+    if (window.LGLeaderboard) {
+      window.LGLeaderboard.winFlow({
+        game: 'minesweeper',
+        level: level,
+        stats: { seconds: elapsed }
+      });
+    }
   }
 
   function lose() {
@@ -398,6 +406,19 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') saveNow();
   });
+
+  // Табло с най-добри резултати (🏆 Топ 5).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.attachTop5Button(document.getElementById('btn-top5'), {
+      game: 'minesweeper',
+      getLevel: function () { return level; },
+      levels: [
+        { value: 'easy', label: 'Лесна 9×9' },
+        { value: 'medium', label: 'Средна 16×16' },
+        { value: 'hard', label: 'Трудна 30×16' }
+      ]
+    });
+  }
 
   // Тестов хук за browser сцената (seed-вани състояния).
   window.MinesweeperGame = {

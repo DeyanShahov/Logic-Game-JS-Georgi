@@ -1,0 +1,196 @@
+/* ==========================================================================
+   leaderboard.css — стилове за класирането (Фаза 10).
+   Използва същите дизайн токени от base.css; модалите са <dialog> елементи,
+   създадени от leaderboard.js. Мобилно: тап цели ≥ 44 px, без overflow.
+   ========================================================================== */
+
+/* --- Toast (кратки съобщения) --- */
+
+.lg-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translate(-50%, 150%);
+  max-width: min(92vw, 480px);
+  padding: 0.75rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+  font-size: 0.95rem;
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  z-index: 1000;
+}
+
+.lg-toast--show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+.lg-toast--success { border-color: #16a34a; }
+.lg-toast--warn    { border-color: #d97706; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-toast { transition: none; }
+}
+
+/* --- Диалози (топ 5 и запис на име) --- */
+
+.lg-dialog {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+  padding: 1.25rem 1.5rem;
+  width: min(92vw, 460px);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.lg-dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.lg-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.lg-dialog__title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+/* Бутонът затваряне е цел ≥ 44 px за тап */
+.lg-dialog__close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.lg-dialog__close:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.lg-dialog__levelrow {
+  margin-bottom: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.lg-dialog__levelrow select {
+  min-height: 44px;
+  margin-left: 0.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.lg-dialog__msg {
+  margin: 0 0 0.9rem;
+  font-size: 1rem;
+}
+
+.lg-dialog__form label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.lg-dialog__form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.lg-dialog__form input:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.lg-dialog__actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.lg-dialog__actions .btn {
+  min-height: 44px;
+  padding: 0 1.1rem;
+}
+
+/* --- Списък топ 5 --- */
+
+.lg-top5-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lg-top5-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lg-top5-list li:last-child {
+  border-bottom: none;
+}
+
+.lg-top5-rank {
+  flex: 0 0 2.2rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.lg-top5-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lg-top5-points {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.lg-top5-date {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+/* Тесни екрани: датата пада под името, вместо да се скъсва редът */
+@media (max-width: 420px) {
+  .lg-top5-list li {
+    flex-wrap: wrap;
+  }
+  .lg-top5-date {
+    flex-basis: 100%;
+    padding-left: 2.8rem;
+  }
+}

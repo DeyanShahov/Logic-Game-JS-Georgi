@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="../../assets/css/game.css">
   <link rel="stylesheet" href="../../assets/css/nonogram.css">
+  <link rel="stylesheet" href="../../assets/css/leaderboard.css">
 </head>
 <body>
   <header class="game-toolbar">
@@ -22,6 +23,7 @@
       <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
       <button id="btn-check" class="btn btn--secondary" type="button">Проверка</button>
       <button id="btn-xmode" class="btn btn--secondary" type="button" aria-pressed="false">Режим X</button>
+      <button id="btn-top5" class="btn btn--ghost" type="button" aria-label="Табло с най-добри резултати">🏆 Топ 5</button>
     </div>
   </header>
 
@@ -30,6 +32,7 @@
     <section class="panel" aria-labelledby="h-board">
       <div class="panel__head">
         <h2 id="h-board">Пъзъл <span id="puzzle-badge" class="badge badge--soon">—</span></h2>
+        <span id="hud-time" class="timer-chip" role="timer" aria-label="Изтекло време">⏱ 0:00</span>
         <p id="status-line" class="panel__hint" role="status" aria-live="polite">Избери ниво и картинка.</p>
       </div>
       <div class="board-scroll">
@@ -93,6 +96,8 @@
     </form>
   </dialog>
 
+  <script src="../../assets/js/firebase-config.js"></script>
+  <script src="../../assets/js/leaderboard.js"></script>
   <script src="puzzles.js"></script>
   <script src="nonogram-core.js"></script>
   <script src="script.js"></script>

@@ -245,6 +245,14 @@
       TakuzuCore.formatTime(elapsed);
     winOverlay.hidden = false;
     setMessage('Пъзелът е решен!');
+    // Класиране: точки само при спечелена игра (Фаза 10).
+    if (window.LGLeaderboard) {
+      window.LGLeaderboard.winFlow({
+        game: 'takuzu',
+        level: level,
+        stats: { seconds: elapsed }
+      });
+    }
   }
 
   // --- Стартиране и възстановяване ---
@@ -322,6 +330,19 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') saveNow();
   });
+
+  // Табло с най-добри резултати (🏆 Топ 5).
+  if (window.LGLeaderboard) {
+    window.LGLeaderboard.attachTop5Button(document.getElementById('btn-top5'), {
+      game: 'takuzu',
+      getLevel: function () { return level; },
+      levels: [
+        { value: 'easy', label: 'Лесна 6×6' },
+        { value: 'medium', label: 'Средна 8×8' },
+        { value: 'hard', label: 'Трудна 8×8' }
+      ]
+    });
+  }
 
   // Тестов хук за browser сцената (seed-вани състояния).
   window.TakuzuGame = {
