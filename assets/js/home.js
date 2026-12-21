@@ -23,7 +23,8 @@
     takuzu: '⬛',
     minesweeper: '💣',
     mastermind: '🔐',
-    lightsout: '💡'
+    lightsout: '💡',
+    hashiwaka: '🌉'
   };
 
   // Медали за пълния списък (позиции 1–3); останалите — обикновени чипове.

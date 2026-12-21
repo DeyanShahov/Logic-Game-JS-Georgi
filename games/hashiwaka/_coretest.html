@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Хашивакаке — core test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1420; color: #e6eaf2; padding: 1rem; }
+  pre { white-space: pre-wrap; background: #171e2e; border: 1px solid #2a3347; border-radius: 8px; padding: 1rem; }
+  .ok { color: #7ee2a8; }
+  .fail { color: #ff8f8f; }
+</style>
+</head>
+<body>
+<h1>Хашивакаке — core test</h1>
+<pre id="results">running…</pre>
+<script src="hashiwaka-core.js"></script>
+<script>
+(function () {
+  var C = window.HashiwakaCore;
+  var lines = [];
+  var failures = 0;
+  function check(name, cond, extra) {
+    if (cond) lines.push('ok   ' + name);
+    else { failures++; lines.push('FAIL ' + name + (extra ? ' — ' + extra : '')); }
+  }
+
+  // --- formatTime ---
+  check('formatTime 0', C.formatTime(0) === '0:00');
+  check('formatTime 65', C.formatTime(65) === '1:05');
+  check('formatTime 600', C.formatTime(600) === '10:00');
+
+  // --- candidateEdges: фиксиран пример (кръст от 5 острова в 5×5) ---
+  // Острови: (0,0)=0, (0,2)=2, (0,4)=4, (2,2)=12, (4,2)=22.
+  // Ред 0: 0–2, 2–4; колона 2: 2–12, 12–22. Очакваме точно тези 4 двойки.
+  var fixIslands = [0, 2, 4, 12, 22];
+  var fixEdges = C.candidateEdges(fixIslands, 5);
+  var fixSorted = fixEdges.map(function (e) { return e.slice().sort(function (a, b) { return a - b; }).join('-'); }).sort();
+  check('candidateEdges фиксиран пример',
+    JSON.stringify(fixSorted) === JSON.stringify(['0-2', '12-22', '2-12', '2-4']),
+    JSON.stringify(fixSorted));
+
+  // --- candidateEdges срещу brute-force за случайни позиции ---
+  function brutePairs(islands, size) {
+    var out = [];
+    for (var i = 0; i < islands.length; i++) {
+      for (var j = i + 1; j < islands.length; j++) {
+        var a = islands[i], b = islands[j];
+        var ra = Math.floor(a / size), ca = a % size;
+        var rb = Math.floor(b / size), cb = b % size;
+        if (ra !== rb && ca !== cb) continue;
+        var blocked = false;
+        if (ra === rb) {
+          var lo = Math.min(ca, cb) + 1, hi = Math.max(ca, cb);
+          for (var k = 0; k < islands.length; k++) {
+            var ik = islands[k];
+            if (ik === a || ik === b) continue;
+            if (Math.floor(ik / size) === ra && (ik % size) > lo - 1 && (ik % size) < hi) blocked = true;
+          }
+        } else {
+          var lo2 = Math.min(ra, rb) + 1, hi2 = Math.max(ra, rb);
+          for (var k2 = 0; k2 < islands.length; k2++) {
+            var ik2 = islands[k2];
+            if (ik2 === a || ik2 === b) continue;
+            var rr = Math.floor(ik2 / size);
+            if ((ik2 % size) === ca && rr > lo2 - 1 && rr < hi2) blocked = true;
+          }
+        }
+        if (!blocked) out.push([Math.min(a, b), Math.max(a, b)].join('-'));
+      }
+    }
+    return out.sort();
+  }
+  var bruteOk = true;
+  for (var trial = 0; trial < 30 && bruteOk; trial++) {
+    var rng = C.mulberry32(1000 + trial);
+    var size = 6;
+    var cells = [];
+    for (var c0 = 0; c0 < size * size; c0++) cells.push(c0);
+    // захаровка: разместване
+    for (var s0 = cells.length - 1; s0 > 0; s0--) {
+      var j0 = Math.floor(rng() * (s0 + 1));
+      var t0 = cells[s0]; cells[s0] = cells[j0]; cells[j0] = t0;
+    }
+    var isl = cells.slice(0, 4 + (trial % 6)).sort(function (a, b) { return a - b; });
+    var got = C.candidateEdges(isl, size).map(function (e) {
+      return [Math.min(e[0], e[1]), Math.max(e[0], e[1])].join('-');
+    }).sort();
+    if (JSON.stringify(got) !== JSON.stringify(brutePairs(isl, size))) bruteOk = false;
+  }
+  check('candidateEdges срещу brute-force (30 случайни позиции)', bruteOk);
+
+  // --- детерминизъм по seed ---
+  var p1 = C.generatePuzzle(42, 6, 6);
+  var p2 = C.generatePuzzle(42, 6, 6);
+  check('generatePuzzle детерминистичен по seed',
+    p1 && p2 && JSON.stringify(p1) === JSON.stringify(p2));
+  var p3 = C.generatePuzzle(43, 6, 6);
+  check('различен seed → различен пъзел', p3 && JSON.stringify(p1) !== JSON.stringify(p3));
+  check('generatePuzzle отказва невалиден брой острови',
+    C.generatePuzzle(1, 4, 17) === null && C.generatePuzzle(1, 4, 1) === null);
+
+  // --- качество на генерираните пъзели по нива ---
+  var levels = [
+    { label: 'easy', size: 6, count: 6, seeds: 10 },
+    { label: 'medium', size: 8, count: 9, seeds: 10 },
+    { label: 'hard', size: 10, count: 13, seeds: 8 }
+  ];
+  var nullOk = true, structOk = true, cluesOk = true, winOk = true, uniqOk = true, doubleOk = true;
+  levels.forEach(function (lv) {
+    for (var seed = 1; seed <= lv.seeds; seed++) {
+      var p = C.generatePuzzle(seed, lv.size, lv.count);
+      if (!p) { nullOk = false; continue; }
+      // структура: брой и уникалност на островите, в обхвата
+      var seen = {};
+      var okStruct = p.islands.length === lv.count;
+      p.islands.forEach(function (i) {
+        if (i < 0 || i >= lv.size * lv.size || seen[i]) okStruct = false;
+        seen[i] = 1;
+      });
+      if (!okStruct) structOk = false;
+      // решеният: мостове 0..2; числата съвпадат със сумата по решения
+      var solOk = p.solution.every(function (v) { return v >= 0 && v <= 2; });
+      var clueCalc = C.computeClues(lv.count, p.edges, p.solution);
+      if (!solOk || JSON.stringify(clueCalc) !== JSON.stringify(p.clues)) cluesOk = false;
+      // решението печели
+      if (!C.checkWin(p.solution, p)) winOk = false;
+      // уникалност
+      if (C.countSolutions(p, 2) !== 1) uniqOk = false;
+      // поне един двоен мост
+      if (!p.solution.some(function (v) { return v === 2; })) doubleOk = false;
+    }
+  });
+  check('генерирането връща пъзел за всички seed-ове', nullOk);
+  check('структура на пъзела (острови в обхвата, уникални)', structOk);
+  check('численията съответстват на решението', cluesOk);
+  check('checkWin(решение) = true', winOk);
+  check('уникалност на решението (countSolutions = 1)', uniqOk);
+  check('поне един двоен мост в решението', doubleOk);
+
+  // --- checkWin: негативни случаи (изкуствен пъзел) ---
+  var mini = {
+    islands: [0, 1, 2],
+    edges: [[0, 1], [1, 2]],
+    clues: [1, 2, 1],
+    solution: [1, 1]
+  };
+  check('checkWin валидно свързан решение = true', C.checkWin([1, 1], mini) === true);
+  check('checkWin разкъсан граф = false', C.checkWin([1, 0], mini) === false);
+  check('checkWin надвишено число = false', C.checkWin([2, 0], mini) === false);
+  check('checkWin празно = false', C.checkWin([0, 0], mini) === false);
+
+  // --- edgeIndexBetween ---
+  check('edgeIndexBetween намира ръба', C.edgeIndexBetween(mini, 1, 0) === 0);
+  check('edgeIndexBetween липсваща двойка = −1', C.edgeIndexBetween(mini, 0, 2) === -1);
+
+  // --- serialize/deserialize round-trip ---
+  var st = { seed: 7, bridges: [1, 2, 0], moves: 3 };
+  var data = C.serialize(st, 123);
+  var restored = C.deserialize(data);
+  check('serialize round-trip',
+    restored.seed === 7 && restored.bridges.join(',') === '1,2,0' &&
+    restored.moves === 3 && data.elapsed === 123);
+  var threw = false;
+  try { C.deserialize({ bridges: 'x' }); } catch (e) { threw = true; }
+  check('deserialize отказва повреден запис', threw);
+
+  // --- скорост на генерирането (най-тежкото ниво) ---
+  var t0 = Date.now();
+  var genOk = 0;
+  for (var seed2 = 500; seed2 < 508; seed2++) {
+    if (C.generatePuzzle(seed2, 10, 13)) genOk++;
+  }
+  var dt = Date.now() - t0;
+  check('hard генериране < 5 s за 8 пъзъла', dt < 5000, dt + ' ms');
+  check('hard генерирането връща пъзел (8/8)', genOk === 8, genOk + '/8');
+
+  // Verdict first: browser-stage excerpt-ът трупа от горе.
+  lines.unshift('verdict: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
+  var el = document.getElementById('results');
+  el.textContent = lines.join('\n');
+  el.className = failures === 0 ? 'ok' : 'fail';
+})();
+</script>
+</body>
+</html>

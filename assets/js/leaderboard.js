@@ -55,6 +55,11 @@
     lightsout: function (level, s) {
       var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
       return base - Math.floor((s.seconds || 0) / 20);
+    },
+    // Хашивакаке: база по ниво; наказание само за време (няма грешки).
+    hashiwaka: function (level, s) {
+      var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
+      return base - Math.floor((s.seconds || 0) / 20);
     }
   };
 
@@ -200,7 +205,8 @@
     takuzu: 'Такзу',
     minesweeper: 'Мини',
     mastermind: 'Mastermind',
-    lightsout: 'Lights Out'
+    lightsout: 'Lights Out',
+    hashiwaka: 'Хашивакаке'
   };
 
   var toastEl = null;
