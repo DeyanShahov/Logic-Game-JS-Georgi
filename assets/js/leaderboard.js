@@ -106,6 +106,8 @@
   var db = null;
   var firestoreMod = null;
   var sdkPromise = null;
+  // Последна конкретна грешка при зареждане/запис (за конзолата и уточнени toast-ове).
+  var lastSubmitError = null;
 
   function ensureSdk() {
     if (db && firestoreMod) return Promise.resolve(true);
@@ -120,8 +122,10 @@
         db = mods[1].getFirestore(app);
         firestoreMod = mods[1];
         return true;
-      }).catch(function () {
+      }).catch(function (e) {
         sdkPromise = null; // позволява повторен опит след възстановяване на връзка
+        lastSubmitError = { code: 'sdk-import', message: String(e && e.message) };
+        console.warn('[LGLeaderboard] Firebase SDK не се зареди:', e);
         return false;
       });
     }
@@ -190,8 +194,17 @@
         createdAt: firestoreMod.serverTimestamp()
       };
       return firestoreMod.addDoc(firestoreMod.collection(db, 'scores'), doc)
-        .then(function () { return true; })
-        .catch(function () { return false; });
+        .then(function () { lastSubmitError = null; return true; })
+        .catch(function (e) {
+          // Причината остава в конзолата; UI-то получава само false.
+          lastSubmitError = { code: (e && e.code) || 'unknown', message: String(e && e.message) };
+          console.warn('[LGLeaderboard] записът е отказан (' + lastSubmitError.code + '):', e);
+          if (lastSubmitError.code === 'permission-denied') {
+            console.warn('[LGLeaderboard] провери бял списък d.game в firestore.rules за game="' +
+              opts.game + '"');
+          }
+          return false;
+        });
     });
   }
 
@@ -456,7 +469,9 @@
         if (done) {
           toast('Записано! 👑 ' + points + ' точки са в класиране.', 'success');
         } else {
-          toast('Грешка при запис — опитай отново по-късно.', 'warn');
+          var reason = lastSubmitError && lastSubmitError.code
+            ? ' (' + lastSubmitError.code + ')' : '';
+          toast('Грешка при запис' + reason + ' — опитай отново по-късно.', 'warn');
         }
       });
     });

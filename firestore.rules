@@ -1,0 +1,39 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Публични класации: четене от отворен достъп.
+    // Запис: само валиден резултат при спечелена игра; Clock-proof timestamp.
+    // Обновяване/изтриване: забранени (модерация ръчно от собственика).
+    match /scores/{scoreId} {
+      allow read: if true;
+      allow create: if isValidScore(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}
+
+function isValidScore(d) {
+  // Точни типове и обхват на всяко поле (едно изречение — изискване на валидатора).
+  return d.game is string
+    && d.game in ['multiplication', 'sudoku', 'nonogram', 'memory',
+                  'takuzu', 'minesweeper', 'mastermind',
+                  'lightsout', 'hashiwaka']
+    && d.level is string
+    && d.level.size() >= 1 && d.level.size() <= 20
+    && d.playerId is string
+    && d.playerId.size() >= 8 && d.playerId.size() <= 64
+    && d.name is string
+    && d.name.size() >= 1 && d.name.size() <= 20
+    && d.points is int
+    && d.points >= 1 && d.points <= 500
+    && d.stats is map
+    && d.stats.keys().hasOnly(['seconds', 'mistakes', 'moves', 'guesses'])
+    && (!('seconds' in d.stats) || (d.stats.seconds is int && d.stats.seconds >= 0 && d.stats.seconds <= 172800))
+    && (!('mistakes' in d.stats) || (d.stats.mistakes is int && d.stats.mistakes >= 0 && d.stats.mistakes <= 1000))
+    && (!('moves' in d.stats) || (d.stats.moves is int && d.stats.moves >= 0 && d.stats.moves <= 10000))
+    && (!('guesses' in d.stats) || (d.stats.guesses is int && d.stats.guesses >= 0 && d.stats.guesses <= 100))
+    // Клиентът не може да задава свободно време: или няма createdAt, или е сървърният.
+    && (!('createdAt' in d) || d.createdAt == request.time);
+}
