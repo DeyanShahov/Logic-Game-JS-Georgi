@@ -24,7 +24,8 @@
     minesweeper: '💣',
     mastermind: '🔐',
     lightsout: '💡',
-    hashiwaka: '🌉'
+    hashiwaka: '🌉',
+    fifteen: '🔢'
   };
 
   // Медали за пълния списък (позиции 1–3); останалите — обикновени чипове.

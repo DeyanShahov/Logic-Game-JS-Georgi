@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>15-puzzle — core test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1420; color: #e6eaf2; padding: 1rem; }
+  pre { white-space: pre-wrap; background: #171e2e; border: 1px solid #2a3347; border-radius: 8px; padding: 1rem; }
+  .ok { color: #7ee2a8; }
+  .fail { color: #ff8f8f; }
+</style>
+</head>
+<body>
+<h1>15-puzzle — core test</h1>
+<pre id="results">running…</pre>
+<script src="fifteen-core.js"></script>
+<script>
+(function () {
+  var C = window.FifteenCore;
+  var lines = [];
+  var failures = 0;
+  function check(name, cond, extra) {
+    if (cond) lines.push('ok   ' + name);
+    else { failures++; lines.push('FAIL ' + name + (extra ? ' — ' + extra : '')); }
+  }
+
+  // Нива както в script.js: easy 3×3, medium 4×4, hard 4×4 (по-дълго разбъркване).
+  var levels = [
+    { n: 3, k: 30, label: 'easy' },
+    { n: 4, k: 80, label: 'medium' },
+    { n: 4, k: 300, label: 'hard' }
+  ];
+
+  // --- formatTime ---
+  check('formatTime 0', C.formatTime(0) === '0:00');
+  check('formatTime 65', C.formatTime(65) === '1:05');
+  check('formatTime 59', C.formatTime(59) === '0:59');
+
+  // --- neighbors срещу brute-force ---
+  function neighboursBrute(i, n) {
+    var r = Math.floor(i / n), c = i % n, out = [];
+    if (r > 0) out.push(i - n);
+    if (r < n - 1) out.push(i + n);
+    if (c > 0) out.push(i - 1);
+    if (c < n - 1) out.push(i + 1);
+    return out;
+  }
+  var nbOk = true;
+  [3, 4, 5].forEach(function (n) {
+    for (var i = 0; i < n * n; i++) {
+      var a = C.neighbors(i, n).slice().sort(function (x, y) { return x - y; });
+      var b = neighboursBrute(i, n).sort(function (x, y) { return x - y; });
+      if (a.join(',') !== b.join(',')) nbOk = false;
+    }
+  });
+  check('neighbors match brute-force (3×3, 4×4, 5×5)', nbOk);
+
+  // --- canSlide ---
+  var solved = C.solvedTiles(4); // празното поле долу вдясно (индекс 15)
+  check('canSlide: същия ред', C.canSlide(solved, 14) === true);
+  check('canSlide: същата колона', C.canSlide(solved, 11) === true);
+  check('canSlide: друг ред и колона', C.canSlide(solved, 0) === false);
+  check('canSlide: празно поле', C.canSlide([1, 2, 3, 0], 3) === false);
+  check('canSlide: извън обхват', C.canSlide(solved, 99) === false);
+
+  // --- slide коректност срещу brute-force симулация + без мутация ---
+  var slideOk = true, noMutOk = true;
+  [3, 4].forEach(function (n) {
+    var base = C.scramble(7, n, 50).tiles;
+    for (var i = 0; i < n * n; i++) {
+      var before = base.slice();
+      var after = C.slide(before, i);
+      if (after === null) {
+        if (C.canSlide(before, i)) slideOk = false; // трябваше да е валиден
+        continue;
+      }
+      if (before.join(',') !== base.join(',')) noMutOk = false;
+      // brute-force: интервалът между i и празното поле се мести с 1 към празното
+      var e = before.indexOf(0);
+      var expect = before.slice();
+      var lo = Math.min(i, e), hi = Math.max(i, e);
+      if (Math.floor(i / n) === Math.floor(e / n)) {
+        // хоризонтален: плъзваме в рамките на реда
+        var dir = (i < e) ? 1 : -1;
+        var cur = e;
+        while (cur !== i) { expect[cur] = expect[cur - dir]; cur -= dir; }
+        expect[i] = 0;
+      } else {
+        var dir2 = (i < e) ? n : -n;
+        var cur2 = e;
+        while (cur2 !== i) { expect[cur2] = expect[cur2 - dir2]; cur2 -= dir2; }
+        expect[i] = 0;
+      }
+      if (after.join(',') !== expect.join(',')) slideOk = false;
+      // сумата на плочките се запазва (пермутация)
+      var sumA = 0, sumB = 0;
+      after.forEach(function (v) { sumA += v; });
+      before.forEach(function (v) { sumB += v; });
+      if (sumA !== sumB) slideOk = false;
+    }
+  });
+  check('slide matches brute-force interval shift (3×3, 4×4)', slideOk);
+  check('slide не мутацира входния масив', noMutOk);
+  check('slide невалиден ход → null', C.slide(solved, 0) === null);
+
+  // --- детерминизъм по seed ---
+  var s1 = C.scramble(42, 4, 80);
+  var s2 = C.scramble(42, 4, 80);
+  check('scramble детерминиран по seed', s1.tiles.join(',') === s2.tiles.join(','));
+  var s3 = C.scramble(43, 4, 80);
+  check('различен seed → различна дъска', s1.tiles.join(',') !== s3.tiles.join(','));
+
+  // --- нетривиалност и решимост: 20 seed-а × 3 нива ---
+  // Независим проверител на решимост (чётност), за да не вярваме на
+  // генератора слепешката:
+  //   n нечетно: решимо ⟺ броят инверсии е четен.
+  //   n четно:   решимо ⟺ (инверсии + ред на празното поле от долу, 1-базиран) е нечетен.
+  function inversions(t) {
+    var inv = 0;
+    for (var i = 0; i < t.length; i++) {
+      for (var j = i + 1; j < t.length; j++) {
+        if (t[i] !== 0 && t[j] !== 0 && t[i] > t[j]) inv++;
+      }
+    }
+    return inv;
+  }
+  function solvableParity(t, n) {
+    var inv = inversions(t);
+    if (n % 2 === 1) return inv % 2 === 0;
+    var e = t.indexOf(0);
+    var rowFromBottom = n - Math.floor(e / n); // 1-базиран
+    return (inv + rowFromBottom) % 2 === 1;
+  }
+  // Самина проверка на самия проверител: решеното състояние е решимо.
+  check('parity checker: решено състояние е решимо',
+    solvableParity(C.solvedTiles(4), 4) === true &&
+    solvableParity(C.solvedTiles(3), 3) === true);
+  // swap 1 и 2 в решено 3×3 е нерешимо:
+  check('parity checker: swap(1,2) в 3×3 е нерешимо',
+    solvableParity([2, 1, 3, 4, 5, 6, 7, 8, 0], 3) === false);
+
+  var allOk = true, solvOk = true;
+  levels.forEach(function (lv) {
+    for (var seed = 100; seed < 120; seed++) {
+      var res = C.scramble(seed, lv.n, lv.k);
+      if (C.isWin(res.tiles)) allOk = false;
+      if (!solvableParity(res.tiles, lv.n)) solvOk = false;
+      if (!C.validateTiles(res.tiles, lv.n)) solvOk = false;
+    }
+  });
+  check('scramble никога не е решено състояние (20 seed-а × 3 нива)', allOk);
+  check('scramble винаги е решим (независим parity проверител)', solvOk);
+
+  // --- isWin ---
+  check('isWin(решено) true', C.isWin(C.solvedTiles(4)) === true);
+  check('isWin(разбъркано) false', C.isWin(C.scramble(1, 4, 80).tiles) === false);
+
+  // --- validateTiles ---
+  check('validateTiles валиден', C.validateTiles(C.solvedTiles(3), 3) === true);
+  check('validateTiles дубликат', C.validateTiles([1, 1, 2, 3, 4, 5, 6, 7, 0], 3) === false);
+  check('validateTiles извън обхват', C.validateTiles([1, 2, 3, 4, 5, 6, 7, 8, 9], 3) === false);
+  check('validateTiles грешна дължина', C.validateTiles([1, 2, 3], 3) === false);
+  check('validateTiles не масив', C.validateTiles('abc', 3) === false);
+
+  // --- serialize/deserialize round trip ---
+  var st = { seed: 7, tiles: C.scramble(7, 4, 80).tiles, moves: 12 };
+  var data = C.serialize(st, 123);
+  var restored = C.deserialize(data, 4);
+  check('serialize round-trip',
+    restored.seed === 7 && restored.moves === 12 && data.elapsed === 123 &&
+    restored.tiles.join(',') === st.tiles.join(','));
+  check('deserialize отверга разбит save (невалични плочки)',
+    C.deserialize({ seed: 1, tiles: [1, 1, 2, 3, 4, 5, 6, 7, 0], moves: 0 }, 3) === null);
+  check('deserialize отверга липсващ save', C.deserialize(null, 3) === null);
+
+  // --- solve ---
+  // 1) Решено състояние → празно решение.
+  check('solve(решено) = []', JSON.stringify(C.solve(C.solvedTiles(3), 3)) === '[]');
+  // 2) Нерешимо 3×3 → null (BFS се изчерпва).
+  check('solve(нерешимо 3×3) = null', C.solve([2, 1, 3, 4, 5, 6, 7, 8, 0], 3) === null);
+  // 3) Детерминизъм.
+  var sd = C.scramble(42, 4, 80).tiles;
+  check('solve е детерминистичен',
+    JSON.stringify(C.solve(sd, 4)) === JSON.stringify(C.solve(sd, 4)));
+  // 4) Валидно решение: прилагане на плъзганията достига решено състояние.
+  var applyOk = true;
+  levels.forEach(function (lv) {
+    for (var seed = 200; seed < 206; seed++) {
+      var t = C.scramble(seed, lv.n, lv.k).tiles;
+      var sol = C.solve(t, lv.n);
+      if (sol === null) { applyOk = false; break; }
+      var cur = t.slice();
+      for (var m = 0; m < sol.length; m++) {
+        var idx = cur.indexOf(sol[m]);
+        var next = C.slide(cur, idx);
+        if (next === null) { applyOk = false; break; }
+        cur = next;
+      }
+      if (!C.isWin(cur)) applyOk = false;
+    }
+  });
+  check('solve дава валидно решение (приложено → решено; 6 seed-а × 3 нива)', applyOk);
+
+  // 5) Скорост: 4×4 IDA* за 5 разбърквания < 3 s.
+  var t0 = Date.now();
+  for (var seed2 = 300; seed2 < 305; seed2++) C.solve(C.scramble(seed2, 4, 80).tiles, 4);
+  var dt = Date.now() - t0;
+  check('4×4 IDA* бърз (<3 s за 5 дъски)', dt < 3000, dt + ' ms');
+
+  // Verdict first: browser-ът трие дългия изход отгоре.
+  lines.unshift('verdict: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
+  var el = document.getElementById('results');
+  el.textContent = lines.join('\n');
+  el.className = failures === 0 ? 'ok' : 'fail';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+/* ============================================================
+   15-puzzle — mobile-first, тъмна тема по база.
+   Дъската сглобява размера от --fsize (3/4), който script.js
+   задава на #board; плочките са големи тап цели (≥56 px), които
+   се побират на 390 px без хоризонтален overflow при всички нива.
+   ============================================================ */
+
+/* Токени на плъзгаща се плочка: акцентен токен + glow. Състоянията
+   се различават и по яркост, не само по цвят (a11y). */
+:root {
+  --fp-glow: rgb(138 180 255 / 0.4); /* glow от --color-accent (тъмна тема) */
+}
+
+[data-theme="light"] {
+  --fp-glow: rgb(29 78 216 / 0.3); /* glow от --color-accent (светла тема) */
+}
+
+/* --- Разположение: една колона на телефон, две от 1024 px --- */
+.fp-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .fp-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+/* --- HUD чипове (ходове + време) --- */
+.fp-hud {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* --- Дъската --- */
+.fboard {
+  --fgap: 6px;
+  /* Плочката е тап цел ≥56 px и расте до 84 px; на тясна екрана се
+     свива, за да останат 4 колони в ширината на панела (без overflow). */
+  --fcell: clamp(56px, calc((100vw - 4.5rem - var(--fsize, 4) * var(--fgap)) / var(--fsize, 4)), 84px);
+  display: grid;
+  grid-template-columns: repeat(var(--fsize, 4), var(--fcell));
+  gap: var(--fgap);
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+/* --- Плочки --- */
+.tile {
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+  font-size: calc(var(--fcell) * 0.44);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: background-color 0.12s ease, border-color 0.12s ease,
+              box-shadow 0.12s ease, transform 0.1s ease;
+}
+
+.tile:hover {
+  background: var(--color-surface-hover);
+}
+
+.tile:active {
+  transform: scale(0.96);
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Плъзгаща се плочка (в ред/колона с празното поле) — акцентна рамка със
+   светлинен glow, за да се вижда какво може да се натисне. */
+.tile--movable {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 10px 2px var(--fp-glow);
+}
+
+.tile--movable:hover {
+  background: var(--color-surface-accent, var(--color-surface-hover));
+}
+
+/* Празно поле — по-тъмно, без съдържание и без курсор. */
+.tile--empty {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+  border-style: dashed;
+  cursor: default;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}
+
+/* --- Статистики в помощния панел (същият dl модел като другите игри) --- */
+
+.stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.stats dt {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Оуърлей за победа (същият вид като другите игри) --- */
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* Авторският display:flex печели срещу UA-овото [hidden] — връщаме скриването */
+.win-overlay[hidden] {
+  display: none;
+}
+
+.win-card {
+  max-width: min(92vw, 24rem);
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+  text-align: center;
+}
+
+.win-card .modal__actions {
+  justify-content: center;
+}
+
+/* --- Модал за избор на ниво --- */
+
+#level-modal {
+  max-width: min(92vw, 28rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+}
+
+#level-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* --- Модал за решението (редът на плъзганията) --- */
+
+#solution-modal {
+  max-width: min(92vw, 24rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+  /* На къси viewport-и (напр. ландшафт) модалът не надминава екрана. */
+  max-height: 90vh;
+}
+
+/* Гъвкава колона само докато диалогът е отворен ([open]). Ако display:flex
+   се зададе на базовото правило, то пренаписва UA-то display:none за
+   затворените <dialog> и панелът остава видим на екрана постоянно. */
+#solution-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#solution-modal > h2,
+#solution-modal > p,
+#solution-modal > .modal__actions {
+  flex-shrink: 0;
+}
+
+#solution-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Предупреждение, че решението премахва правото за класиране (видимо вътре в модала) */
+.solution-warning {
+  margin: 0 0 0.9rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid #d97706;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.solution-list {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem 0.75rem 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  /* Гъвкав: свива се (и скролира), когато модалът е близо до височината на
+     екрана — за да остане бутон „Затвори" в кадъра. При твърди 300 ходове
+     (hard) списъкът е дълъг и скролирането е задължително. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.solution-list li {
+  margin: 0.2rem 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Тесни екрани: по-стегнати отстъпи, за плочките да останат с
+   приемлива тап цел и без хоризонтален overflow при 4 колони. */
+@media (max-width: 480px) {
+  .fp-layout {
+    padding: 0.5rem;
+    gap: 0.75rem;
+  }
+
+  .fp-layout > .panel {
+    padding: 0.6rem;
+  }
+}

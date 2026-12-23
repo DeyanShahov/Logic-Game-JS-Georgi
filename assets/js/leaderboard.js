@@ -60,6 +60,11 @@
     hashiwaka: function (level, s) {
       var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
       return base - Math.floor((s.seconds || 0) / 20);
+    },
+    // 15-puzzle: база по ниво; наказание само за време (няма грешки).
+    fifteen: function (level, s) {
+      var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
+      return base - Math.floor((s.seconds || 0) / 20);
     }
   };
 
@@ -219,7 +224,8 @@
     minesweeper: 'Мини',
     mastermind: 'Mastermind',
     lightsout: 'Lights Out',
-    hashiwaka: 'Хашивакаке'
+    hashiwaka: 'Хашивакаке',
+    fifteen: '15-puzzle'
   };
 
   var toastEl = null;
