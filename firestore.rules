@@ -19,7 +19,7 @@ function isValidScore(d) {
   return d.game is string
     && d.game in ['multiplication', 'sudoku', 'nonogram', 'memory',
                   'takuzu', 'minesweeper', 'mastermind',
-                  'lightsout', 'hashiwaka']
+                  'lightsout', 'hashiwaka', 'fifteen']
     && d.level is string
     && d.level.size() >= 1 && d.level.size() <= 20
     && d.playerId is string
