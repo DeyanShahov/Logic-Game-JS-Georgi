@@ -67,17 +67,21 @@ function startNewGame(firstLength, secondLength) {
   runTimer();
 }
 
-// Мащаб на таблиците: listener-ът се качва веднъж при стартиране,
-// за да не се натрупва при всяко „Нова задача“
+// Мащаб на таблиците: два независими слайдера — първият само за „Умножение“,
+// вторият само за „Букви ↔ цифри“. Listener-ите се качват веднъж при стартиране,
+// за да не се натрупват при всяко „Нова задача“
 function initScaleSlider() {
-  var scaleSlider = document.getElementById('scale-slider');
+  var taskSlider = document.getElementById('scale-slider');
+  var lettersSlider = document.getElementById('scale-slider-letters');
   var taskTable = document.getElementById('table-task');
   var lettersTable = document.getElementById('table3-task');
 
-  scaleSlider.addEventListener('input', function () {
-    var scale = scaleSlider.value;
-    taskTable.style.transform = 'scale(' + scale + ')';
-    lettersTable.style.transform = 'scale(' + scale + ')';
+  taskSlider.addEventListener('input', function () {
+    taskTable.style.transform = 'scale(' + taskSlider.value + ')';
+  });
+
+  lettersSlider.addEventListener('input', function () {
+    lettersTable.style.transform = 'scale(' + lettersSlider.value + ')';
   });
 }
 
