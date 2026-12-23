@@ -39,6 +39,12 @@
     grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
     align-items: start;
   }
+
+  /* Дъската заема ~70% от видимата част на екрана (и по височина, и по ширина),
+     но остава в ширината на колоната — клетка максимум 82px. */
+  :root {
+    --cell: min(calc((70vh - 6px) / 9), calc((70vw - 6px) / 9), 82px);
+  }
 }
 
 /* --- Дъска --- */
@@ -73,7 +79,8 @@
   background: var(--color-surface);
   color: var(--color-primary);
   font: inherit;
-  font-size: clamp(1.05rem, 3.6vw, 1.5rem);
+  /* Шрифтът следва размера на клетката, за да изглежда пропорционално */
+  font-size: calc(var(--cell) * 0.45);
   font-weight: 600;
   cursor: pointer;
 }
@@ -134,7 +141,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.55rem;
+  font-size: calc(var(--cell) * 0.24);
   font-weight: 500;
   color: var(--color-text-muted);
 }
