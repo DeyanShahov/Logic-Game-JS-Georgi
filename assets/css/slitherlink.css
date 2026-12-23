@@ -1,0 +1,319 @@
+/* ============================================================
+   Слитерлинк — mobile-first, тъмна тема по база.
+   Дъската е CSS grid R×C клетки (числата). Ръбовете са
+   абсолютно позиционирани бутони ВЪРХУ grid-а — един DOM
+   възел на ребро (споделян между съседните клетки). Позициите
+   се броят с CSS calc от --scell (клетъчен размер), затова
+   не се преизчисляват при resize. При 9×9 на тясен екран
+   дъската скролва в собствен контейнер (приетото изключение).
+   ============================================================ */
+
+:root {
+  --sl-line: var(--color-accent);
+  --sl-warn: #d97706;          /* янтар — над-удовлетворено число */
+  --sl-grid: var(--color-border);
+  --sl-sat-bg: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --sl-over-bg: color-mix(in srgb, var(--sl-warn) 16%, transparent);
+}
+
+[data-theme="light"] {
+  --sl-line: var(--color-primary);
+  --sl-sat-bg: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+/* --- Разположение: една колона на телефон, две от 1024 px --- */
+.sl-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .sl-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+/* --- HUD чипове (ходове + време) --- */
+.sl-hud {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* --- Борд: scroll контейнер + grid + ребра --- */
+.sl-board-scroll {
+  overflow-x: auto;   /* само при 9×9 на тясен екран */
+  padding: 0.25rem 0;
+}
+
+.sl-board {
+  /* Клетъчен размер: пълни екрана до капо. знаменателят + 0.75
+     резервира място за tap-зоните на крайните ребра (иначе те
+     преливат от дъската и карат scroll контейнера да се скролва). */
+  --scell: clamp(30px, calc((100vw - 3rem) / (var(--scols, 5) + 0.75)), 56px);
+  --sl-stap: min(40px, calc(var(--scell) * 0.72));   /* tap дебелина */
+  --sl-linew: max(4px, calc(var(--scell) * 0.16));   /* дебелина на линията */
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--scols, 5), var(--scell));
+  grid-auto-rows: var(--scell);
+  border-top: 1px solid var(--sl-grid);
+  border-left: 1px solid var(--sl-grid);
+  width: max-content;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+/* --- Клетка (число) --- */
+.sl-cell {
+  box-sizing: border-box;
+  border-right: 1px solid var(--sl-grid);
+  border-bottom: 1px solid var(--sl-grid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: clamp(0.95rem, calc(var(--scell) * 0.44), 1.6rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: transparent;
+  transition: background-color 0.12s ease;
+  user-select: none;
+}
+
+/* Тоналитет: удовлетворено число (ръбове == число) → лек акцент */
+.sl-cell--sat {
+  background: var(--sl-sat-bg);
+}
+
+/* Тоналитет: над-удовлетворено (ръбове > число) → лек warning */
+.sl-cell--over {
+  background: var(--sl-over-bg);
+}
+
+/* --- Ребра: абсолютно позиционирани бутони върху grid-а --- */
+.sl-edge {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sl-edge:focus-visible {
+  outline: 3px solid var(--sl-line);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+
+/* Хоризонтално ребро H(r,c): линия на y = r·scell, от x = c·scell до (c+1)·scell */
+.sl-edge--h {
+  left: calc(var(--c) * var(--scell));
+  top: calc(var(--r) * var(--scell) - var(--sl-stap) / 2);
+  width: var(--scell);
+  height: var(--sl-stap);
+}
+
+/* Вертикално ребро V(r,c): линия на x = c·scell, от y = r·scell до (r+1)·scell */
+.sl-edge--v {
+  left: calc(var(--c) * var(--scell) - var(--sl-stap) / 2);
+  top: calc(var(--r) * var(--scell));
+  width: var(--sl-stap);
+  height: var(--scell);
+}
+
+/* Линия (състояние 1): дебела акцентна лента по ръба.
+   Пълна дължина (без inset), за да се свързват без цепки при
+   ъгли и колинеарни съединения; закръглени капове за мека визия. */
+.sl-edge--line.sl-edge--h::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--sl-linew);
+  transform: translateY(-50%);
+  background: var(--sl-line);
+  border-radius: 999px;
+}
+
+.sl-edge--line.sl-edge--v::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--sl-linew);
+  transform: translateX(-50%);
+  background: var(--sl-line);
+  border-radius: 999px;
+}
+
+/* Отметнато × (състояние 2): малък × по средата на ръба */
+.sl-edge--mark::after {
+  content: "×";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: calc(var(--scell) * 0.5);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-cell {
+    transition: none;
+  }
+}
+
+/* --- Статистики в помощния панел (същият dl модел) --- */
+.stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.stats dt {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Оуърлей за победа (същият вид като другите игри) --- */
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+/* Авторският display:flex печели срещу UA-овото [hidden] — връщаме скриването */
+.win-overlay[hidden] {
+  display: none;
+}
+
+.win-card {
+  max-width: min(92vw, 24rem);
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+  text-align: center;
+}
+
+.win-card .modal__actions {
+  justify-content: center;
+}
+
+/* --- Модал за избор на ниво --- */
+#level-modal {
+  max-width: min(92vw, 28rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+}
+
+#level-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* --- Модал за решението --- */
+#solution-modal {
+  max-width: min(92vw, 26rem);
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+  max-height: 90vh;
+}
+
+/* Гъвкавост само докато диалогът е отворен ([open]) — иначе display:flex
+   пренаписва UA-овото display:none и модалът е видим постоянно. */
+#solution-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#solution-modal > h2,
+#solution-modal > p,
+#solution-modal > .modal__actions {
+  flex-shrink: 0;
+}
+
+#solution-modal::backdrop {
+  background: rgb(16 24 40 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Предупреждение, че решението премахва правото за класиране */
+.solution-warning {
+  margin: 0 0 0.9rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--sl-warn);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+/* Мини preview на решението (неинтерактивна дъска) */
+.solution-preview {
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.solution-preview .sl-board {
+  --scell: 22px;   /* мини дъска в модала */
+  --sl-stap: 18px;
+  --sl-linew: 4px;
+  margin: 0;
+}
+
+/* Тесни екрани: по-стегнати отстъпи */
+@media (max-width: 480px) {
+  .sl-layout {
+    padding: 0.5rem;
+    gap: 0.75rem;
+  }
+
+  .sl-layout > .panel {
+    padding: 0.6rem;
+  }
+}

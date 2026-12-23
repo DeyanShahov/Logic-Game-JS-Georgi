@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Слитерлинк — Логически игри</title>
+  <script src="../../assets/js/theme.js"></script>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/slitherlink.css">
+  <link rel="stylesheet" href="../../assets/css/leaderboard.css">
+</head>
+<body>
+  <header class="game-toolbar">
+    <div class="game-toolbar__row">
+      <a class="btn btn--ghost" href="../../index.html">&larr; Платформата</a>
+      <h1 class="game-toolbar__title">Слитерлинк</h1>
+      <button id="btn-theme" class="btn btn--ghost btn--sm"
+              type="button" aria-pressed="false" aria-label="Смени на тъмна тема">🌙</button>
+    </div>
+    <div class="game-toolbar__actions" role="toolbar" aria-label="Действия на играта">
+      <button id="btn-new" class="btn btn--primary" type="button">Нов пъзъл</button>
+      <button id="btn-continue" class="btn btn--secondary" type="button" hidden>Продължи</button>
+      <button id="btn-solution" class="btn btn--secondary" type="button">Решение</button>
+      <button id="btn-top5" class="btn btn--ghost" type="button" aria-label="Табло с най-добри резултати">🏆 Топ 5</button>
+    </div>
+  </header>
+
+  <main class="sl-layout">
+    <!-- Дъската с клетки и ребра -->
+    <section class="panel" aria-labelledby="h-board">
+      <div class="panel__head">
+        <h2 id="h-board">Пъзъл <span id="level-badge" class="badge badge--soon">—</span></h2>
+        <div class="sl-hud" role="status" aria-live="polite">
+          <span class="timer-chip" id="hud-moves" aria-label="Използвани ходове">🎯 —</span>
+          <span class="timer-chip" id="hud-time" aria-label="Изтекло време">⏱ 0:00</span>
+        </div>
+      </div>
+      <p id="status-line" class="panel__hint" role="status" aria-live="polite">Избери ниво.</p>
+      <div class="sl-board-scroll">
+        <div id="board" class="sl-board" role="group" aria-label="Мрежа от клетки"></div>
+      </div>
+    </section>
+
+    <!-- Правила и статут -->
+    <section class="panel" aria-labelledby="h-help">
+      <div class="panel__head">
+        <h2 id="h-help">Как се играе</h2>
+      </div>
+      <p class="panel__hint">Начитай <strong>една затворена линия</strong> по ръбовете на
+        клетките. Числото в клетка (0–3) показва колко от нейните 4 ръба са част от
+        линията. Линията не се разклонява: всяко теме, до което я има, има точно 2 ръба.
+        Победата е когато всички числа са точни и линията е един затворен цикъл.</p>
+      <dl class="stats">
+        <dt>Ниво</dt><dd id="stat-level">—</dd>
+        <dt>Ходове</dt><dd id="stat-moves">0</dd>
+        <dt>Време</dt><dd id="stat-time">0:00</dd>
+      </dl>
+      <p class="panel__hint">Докосване/клик по ребро циква: празно → линия → отметнато ×→ празно.
+        Клавиатура: стрелки — движение между ребрата, Enter/Space — смяна на състоянието.</p>
+    </section>
+  </main>
+
+  <!-- Оуърлей за победа -->
+  <div id="win-overlay" class="win-overlay" hidden>
+    <div class="win-card" role="alertdialog" aria-labelledby="win-title" aria-describedby="win-summary">
+      <h2 id="win-title" class="modal__title">Решено! 🎉</h2>
+      <p id="win-summary" class="modal__desc"></p>
+      <div class="modal__actions">
+        <button id="btn-win-next" class="btn btn--primary" type="button">Следващ пъзъл</button>
+        <button id="btn-win-choose" class="btn btn--secondary" type="button">Избор на ниво</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал за избор на ниво -->
+  <dialog id="level-modal" aria-labelledby="modal-title">
+    <form id="level-form">
+      <h2 id="modal-title" class="modal__title">Нов пъзъл</h2>
+      <p class="modal__desc">Избери ниво. Пъзелът се генерира от seed и
+        напредъкът се пази автоматично.</p>
+      <fieldset class="pill-group">
+        <legend>Ниво</legend>
+        <label class="pill"><input type="radio" name="level" value="easy"><span>Лесна 5×5</span></label>
+        <label class="pill"><input type="radio" name="level" value="medium" checked><span>Средна 7×7</span></label>
+        <label class="pill"><input type="radio" name="level" value="hard"><span>Трудна 9×9</span></label>
+      </fieldset>
+      <div class="modal__actions">
+        <button type="button" id="picker-start" class="btn btn--primary">Започни</button>
+        <button type="button" id="picker-cancel" class="btn btn--secondary">Отказ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Модал за решението (mini дъска + списък) -->
+  <dialog id="solution-modal" aria-labelledby="solution-title">
+    <h2 id="solution-title" class="modal__title">Решение</h2>
+    <p class="solution-warning">⚠ Използването на решението премахва възможността резултатът да бъде записан в класациите.</p>
+    <p class="modal__desc">Това е единственото решение на пъзела — затворената линия по ръбовете.</p>
+    <div id="solution-preview" class="solution-preview" aria-hidden="true"></div>
+    <div class="modal__actions">
+      <button type="button" id="solution-close" class="btn btn--primary">Затвори</button>
+    </div>
+  </dialog>
+
+  <script src="../../assets/js/firebase-config.js"></script>
+  <script src="../../assets/js/leaderboard.js"></script>
+  <script src="slitherlink-core.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

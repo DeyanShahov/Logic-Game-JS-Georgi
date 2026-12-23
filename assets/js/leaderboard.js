@@ -65,6 +65,11 @@
     fifteen: function (level, s) {
       var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
       return base - Math.floor((s.seconds || 0) / 20);
+    },
+    // Слитерлинк: база по ниво; −1 за изтеклите 30 s (по-бавен е от Lights Out).
+    slitherlink: function (level, s) {
+      var base = { easy: 100, medium: 150, hard: 200 }[level] || 150;
+      return base - Math.floor((s.seconds || 0) / 30);
     }
   };
 
@@ -225,7 +230,8 @@
     mastermind: 'Mastermind',
     lightsout: 'Lights Out',
     hashiwaka: 'Хашивакаке',
-    fifteen: '15-puzzle'
+    fifteen: '15-puzzle',
+    slitherlink: 'Слитерлинк'
   };
 
   var toastEl = null;
@@ -445,7 +451,7 @@
       }
       return loadTop5(opts.game, opts.level);
     }).then(function (rows) {
-      if (rows === null || rows === undefined) return; // Lipса на връзка: вече съобщено
+      if (rows === null || rows === undefined) return; // Липса на връзка: вече съобщено
       var qualifies = rows.length < 5 || points > rows[rows.length - 1].points;
       if (!qualifies) {
         toast('Този път не стигна за топ 5 — най-добрият е с ' +

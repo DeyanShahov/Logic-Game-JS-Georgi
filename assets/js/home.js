@@ -25,7 +25,8 @@
     mastermind: '🔐',
     lightsout: '💡',
     hashiwaka: '🌉',
-    fifteen: '🔢'
+    fifteen: '🔢',
+    slitherlink: '➰'
   };
 
   // Медали за пълния списък (позиции 1–3); останалите — обикновени чипове.

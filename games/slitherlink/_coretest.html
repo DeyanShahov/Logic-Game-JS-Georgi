@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Слитерлинк — core test</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1420; color: #e6eaf2; padding: 1rem; }
+  pre { white-space: pre-wrap; background: #171e2e; border: 1px solid #2a3347; border-radius: 8px; padding: 1rem; }
+  .ok { color: #7ee2a8; }
+  .fail { color: #ff8f8f; }
+</style>
+</head>
+<body>
+<h1>Слитерлинк — core test</h1>
+<pre id="results">running…</pre>
+<script src="slitherlink-core.js"></script>
+<script>
+(function () {
+  var C = window.SlitherlinkCore;
+  var lines = [];
+  var failures = 0;
+  function check(name, cond, extra) {
+    if (cond) lines.push('ok   ' + name);
+    else { failures++; lines.push('FAIL ' + name + (extra ? ' — ' + extra : '')); }
+  }
+
+  // Валидатор на цикъл: всяко теме ≤ 2 ръба и един свързан цикъл.
+  function loopIsSingleCycle(loop, R, Cc) {
+    var nV = (R + 1) * (Cc + 1);
+    var deg = new Int8Array(nV);
+    var vEdges = [];
+    for (var v = 0; v < nV; v++) vEdges.push([]);
+    var any = false;
+    for (var e = 0; e < loop.length; e++) {
+      if (!loop[e]) continue;
+      any = true;
+      var vv = C.edgeVertices(e, R, Cc);
+      deg[vv[0]]++; deg[vv[1]]++;
+      vEdges[vv[0]].push(e); vEdges[vv[1]].push(e);
+    }
+    if (!any) return false;
+    for (v = 0; v < nV; v++) if (deg[v] !== 0 && deg[v] !== 2) return false;
+    // BFS свързаност от първия ръб с линия
+    var startE = -1;
+    for (e = 0; e < loop.length; e++) if (loop[e]) { startE = e; break; }
+    var sv = C.edgeVertices(startE, R, Cc);
+    var visited = new Uint8Array(nV);
+    var stack = [sv[0]]; visited[sv[0]] = 1; var cnt = 1;
+    while (stack.length) {
+      var cv = stack.pop();
+      for (var q = 0; q < vEdges[cv].length; q++) {
+        var ee = vEdges[cv][q];
+        var o = (C.edgeVertices(ee, R, Cc)[0] === cv) ? C.edgeVertices(ee, R, Cc)[1] : C.edgeVertices(ee, R, Cc)[0];
+        if (!visited[o]) { visited[o] = 1; cnt++; stack.push(o); }
+      }
+    }
+    for (v = 0; v < nV; v++) if (deg[v] > 0 && !visited[v]) return false;
+    return true;
+  }
+
+  // --- formatTime ---
+  check('formatTime 0', C.formatTime(0) === '0:00');
+  check('formatTime 65', C.formatTime(65) === '1:05');
+  check('formatTime 600', C.formatTime(600) === '10:00');
+
+  // --- детерминизъм по seed ---
+  var p1 = C.generatePuzzle(42, 5, 5);
+  var p2 = C.generatePuzzle(42, 5, 5);
+  check('generatePuzzle детерминистичен по seed',
+    p1 && p2 && JSON.stringify(p1) === JSON.stringify(p2));
+  var p3 = C.generatePuzzle(43, 5, 5);
+  check('различен seed → различен пъзел', p3 && JSON.stringify(p1) !== JSON.stringify(p3));
+
+  // --- качество на генерираните пъзели по нива ---
+  var levels = [
+    { label: 'easy', size: 5, seeds: 8 },
+    { label: 'medium', size: 7, seeds: 6 },
+    { label: 'hard', size: 9, seeds: 3 }
+  ];
+  var nullOk = true, cycleOk = true, winOk = true, uniqOk = true, clueOk = true;
+  levels.forEach(function (lv) {
+    for (var seed = 1; seed <= lv.seeds; seed++) {
+      var p = C.generatePuzzle(seed, lv.size, lv.size);
+      if (!p) { nullOk = false; continue; }
+      // решеният е един затворен цикъл без разклонения
+      if (!loopIsSingleCycle(p.solution, lv.size, lv.size)) cycleOk = false;
+      // числата са в обхвата (празна −1 или 0–3)
+      for (var i = 0; i < p.clues.length; i++) {
+        if (p.clues[i] !== -1 && (p.clues[i] < 0 || p.clues[i] > 3)) clueOk = false;
+      }
+      // решението печели
+      if (!C.checkWin(p.solution, p.clues, lv.size, lv.size)) winOk = false;
+      // уникалност
+      if (C.countSolutions(p.clues, lv.size, lv.size, 2) !== 1) uniqOk = false;
+    }
+  });
+  check('генерирането връща пъзел за всички seed-ове', nullOk);
+  check('решението е един затворен цикъл (без разклонения)', cycleOk);
+  check('числата в обхват 0–3 или празна', clueOk);
+  check('checkWin(решение) = true', winOk);
+  check('уникалност на решението (countSolutions = 1)', uniqOk);
+
+  // --- checkWin: негативни случаи (2×2, всички числа 2) ---
+  var R = 2, Cc = 2;
+  var clues22 = [2, 2, 2, 2];
+  // граничният квадрат е единственото решение
+  var boundary = new Array(R * (Cc + 1) + (R + 1) * Cc).fill(0);
+  [0, 1, 4, 5, 6, 9, 8, 11].forEach(function (e) { boundary[e] = 1; });
+  check('checkWin(граничен квадрат, всички 2) = true',
+    C.checkWin(boundary, clues22, R, Cc) === true);
+  check('checkWin(празно) = false',
+    C.checkWin(new Array(boundary.length).fill(0), clues22, R, Cc) === false);
+  // разкъсан цикъл (махнем един ръб) → теме с степен 1
+  var broken = boundary.slice(); broken[0] = 0;
+  check('checkWin(разкъсан цикъл) = false', C.checkWin(broken, clues22, R, Cc) === false);
+  // разклонение: добавим вътрешен ръб → теме със степен 3
+  var branch = boundary.slice(); branch[7] = 1; // V(0,1) вътрешен
+  check('checkWin(разклонение/степен 3) = false', C.checkWin(branch, clues22, R, Cc) === false);
+  // всички ръбове линия → нарушени числа + степени
+  var allLine = new Array(boundary.length).fill(1);
+  check('checkWin(всички ръбове линия) = false', C.checkWin(allLine, clues22, R, Cc) === false);
+
+  // --- serialize/deserialize round-trip ---
+  var st = { seed: 7, edges: [1, 2, 0, 1], moves: 3 };
+  var data = C.serialize(st, 123);
+  var restored = C.deserialize(data);
+  check('serialize round-trip',
+    restored.seed === 7 && restored.edges.join(',') === '1,2,0,1' &&
+    restored.moves === 3 && data.elapsed === 123);
+  var threw = false;
+  try { C.deserialize({ edges: 'x' }); } catch (e) { threw = true; }
+  check('deserialize отказва повреден запис', threw);
+  var threw2 = false;
+  try { C.deserialize({ v: 1, seed: 5, edges: [0, 1, 2, 3], moves: 0 }); } catch (e) { threw2 = true; }
+  check('deserialize отказва ръб извън 0–2', threw2);
+
+  // --- скорост на генерирането (най-тежкото ниво) ---
+  var t0 = Date.now();
+  var genOk = 0;
+  for (var seed2 = 500; seed2 < 503; seed2++) {
+    if (C.generatePuzzle(seed2, 9, 9)) genOk++;
+  }
+  var dt = Date.now() - t0;
+  // Прагът е мек: целта на плана е ~3 s/пъзел; браузърът е по-бавен,
+  // затова падаем 12 s/3 пъзъла (~4 s/пъзел) — вади само патологично бавно.
+  check('hard генериране < 12 s за 3 пъзъла', dt < 12000, dt + ' ms');
+  check('hard генерирането връща пъзел (3/3)', genOk === 3, genOk + '/3');
+
+  lines.unshift('verdict: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
+  var el = document.getElementById('results');
+  el.textContent = lines.join('\n');
+  el.className = failures === 0 ? 'ok' : 'fail';
+})();
+</script>
+</body>
+</html>
